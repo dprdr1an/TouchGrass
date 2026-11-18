@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cream"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="32dp">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:contentDescription="@string/cd_illustration"
+                android:scaleType="fitXY"
+                android:src="@drawable/illustration_welcome" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="24dp"
+                android:layout_marginTop="44dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_logo_circle">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/cd_logo"
+                        android:src="@drawable/ic_leaf"
+                        android:tint="@color/yellow" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:fontFamily="@font/nunito_extrabold"
+                    android:text="@string/brand"
+                    android:textColor="@color/green_dark"
+                    android:textSize="21sp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <TextView
+            style="@style/TG.Eyebrow"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:text="@string/welcome_eyebrow" />
+
+        <TextView
+            style="@style/TG.H1"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="4dp"
+            android:includeFontPadding="false"
+            android:text="@string/welcome_title"
+            android:textSize="40sp" />
+
+        <TextView
+            style="@style/TG.H1"
+            android:layout_gravity="center_horizontal"
+            android:includeFontPadding="false"
+            android:text="@string/welcome_title_accent"
+            android:textColor="@color/green"
+            android:textSize="40sp" />
+
+        <TextView
+            style="@style/TG.Body"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginStart="40dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="40dp"
+            android:gravity="center"
+            android:lineSpacingExtra="3dp"
+            android:text="@string/welcome_subtitle"
+            android:textSize="16sp" />
+
+        <LinearLayout
+            android:id="@+id/btn_get_started"
+            style="@style/TG.PrimaryButton"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="28dp"
+            android:layout_marginEnd="24dp">
+
+            <TextView
+                style="@style/TG.PrimaryButtonText"
+                android:drawableEnd="@drawable/ic_arrow_right_small"
+                android:drawablePadding="8dp"
+                android:drawableTint="@color/white"
+                android:text="@string/get_started" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/btn_have_account"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="24dp"
+            android:background="@drawable/bg_button_outline"
+            android:fontFamily="@font/dmsans_bold"
+            android:gravity="center"
+            android:text="@string/have_account"
+            android:textColor="@color/green_dark"
+            android:textSize="16sp" />
+    </LinearLayout>
+</ScrollView>

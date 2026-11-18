@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="screen_padding">24dp</dimen>
+    <dimen name="input_height">48dp</dimen>
+    <dimen name="button_height">60dp</dimen>
+    <dimen name="circle_button">42dp</dimen>
+    <dimen name="bottom_nav_height">72dp</dimen>
+    <dimen name="card_elevation">6dp</dimen>
+</resources>

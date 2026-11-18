@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cream"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="80dp"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp">
+
+        <ImageButton
+            android:id="@+id/btn_back"
+            style="@style/TG.CircleButton"
+            android:layout_gravity="center_vertical|start"
+            android:contentDescription="@string/cd_back"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            style="@style/TG.ScreenTitle"
+            android:layout_gravity="center"
+            android:text="@string/achievements" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tv_unlocked"
+        style="@style/TG.Eyebrow"
+        android:layout_marginStart="@dimen/screen_padding" />
+
+    <TextView
+        style="@style/TG.Body"
+        android:layout_marginStart="@dimen/screen_padding"
+        android:layout_marginTop="2dp"
+        android:text="@string/achievements_subtitle"
+        android:textSize="14sp" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_achievements"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="18dp"
+        android:clipToPadding="false"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="16dp" />
+</LinearLayout>

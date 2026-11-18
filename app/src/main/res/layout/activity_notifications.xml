@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cream"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="80dp"
+        android:paddingStart="18dp"
+        android:paddingEnd="14dp">
+
+        <ImageButton
+            android:id="@+id/btn_back"
+            style="@style/TG.CircleButton"
+            android:layout_gravity="center_vertical|start"
+            android:contentDescription="@string/cd_back"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            style="@style/TG.ScreenTitle"
+            android:layout_gravity="center"
+            android:text="@string/notifications_title" />
+
+        <TextView
+            android:id="@+id/tv_mark_all"
+            style="@style/TG.TextLink"
+            android:layout_gravity="center_vertical|end"
+            android:text="@string/mark_all_read" />
+    </FrameLayout>
+
+    <TextView
+        style="@style/TG.Eyebrow"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="4dp"
+        android:text="@string/recent" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_notifications"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="8dp"
+        android:clipToPadding="false"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="20dp" />
+</LinearLayout>

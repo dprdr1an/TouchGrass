@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.Theme.TouchGrass" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/green_dark</item>
+        <item name="colorPrimaryDark">@color/cream</item>
+        <item name="colorAccent">@color/green</item>
+        <item name="colorControlActivated">@color/green</item>
+        <item name="android:colorBackground">@color/cream</item>
+        <item name="android:windowBackground">@color/cream</item>
+        <item name="android:statusBarColor">@color/cream</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorHint">@color/text_hint</item>
+        <item name="android:fontFamily">@font/dmsans_regular</item>
+        <item name="fontFamily">@font/dmsans_regular</item>
+        <item name="android:datePickerDialogTheme">@style/TouchGrass.DatePicker</item>
+    </style>
+
+    <style name="Theme.TouchGrass" parent="Base.Theme.TouchGrass" />
+
+    <style name="TouchGrass.DatePicker" parent="android:Theme.Material.Light.Dialog">
+        <item name="android:colorAccent">@color/green</item>
+    </style>
+</resources>

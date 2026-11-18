@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cream"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/screen_padding"
+        android:paddingTop="20dp"
+        android:paddingEnd="@dimen/screen_padding"
+        android:paddingBottom="28dp">
+
+        <ImageButton
+            android:id="@+id/btn_back"
+            style="@style/TG.CircleButton"
+            android:layout_marginStart="-6dp"
+            android:contentDescription="@string/cd_back"
+            android:src="@drawable/ic_back" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="19dp"
+                android:layout_height="19dp"
+                android:contentDescription="@string/cd_logo"
+                android:src="@drawable/ic_leaf"
+                android:tint="@color/green" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/nunito_extrabold"
+                android:text="@string/brand"
+                android:textColor="@color/green"
+                android:textSize="18sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_eyebrow"
+            style="@style/TG.Eyebrow"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="24dp"
+            android:text="@string/signup_eyebrow" />
+
+        <TextView
+            android:id="@+id/tv_title"
+            style="@style/TG.H1"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="4dp"
+            android:text="@string/signup_title" />
+
+        <TextView
+            android:id="@+id/tv_subtitle"
+            style="@style/TG.Body"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="2dp"
+            android:text="@string/signup_subtitle"
+            android:textSize="14sp" />
+
+        <!-- Segmented Sign Up / Log In switch -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="22dp"
+            android:background="@drawable/bg_segment_track"
+            android:orientation="horizontal"
+            android:padding="3dp">
+
+            <TextView
+                android:id="@+id/tab_signup"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_segment_thumb"
+                android:elevation="2dp"
+                android:fontFamily="@font/dmsans_bold"
+                android:gravity="center"
+                android:text="@string/tab_signup"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tab_login"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:fontFamily="@font/dmsans_bold"
+                android:gravity="center"
+                android:text="@string/tab_login"
+                android:textColor="@color/text_muted"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/group_first_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/TG.Label"
+                android:layout_marginTop="20dp"
+                android:text="@string/label_first_name" />
+
+            <EditText
+                android:id="@+id/et_first_name"
+                style="@style/TG.Input"
+                android:hint="@string/hint_first_name"
+                android:inputType="textPersonName|textCapWords" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/group_birthday"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/TG.Label"
+                android:text="@string/label_birthday" />
+
+            <EditText
+                android:id="@+id/et_birthday"
+                style="@style/TG.Input"
+                android:cursorVisible="false"
+                android:drawableEnd="@drawable/ic_calendar_small"
+                android:drawableTint="@color/text_hint"
+                android:focusable="false"
+                android:hint="@string/hint_birthday"
+                android:inputType="none" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/label_email"
+            style="@style/TG.Label"
+            android:text="@string/label_email" />
+
+        <EditText
+            android:id="@+id/et_email"
+            style="@style/TG.Input"
+            android:hint="@string/hint_email"
+            android:inputType="textEmailAddress" />
+
+        <TextView
+            style="@style/TG.Label"
+            android:text="@string/label_password" />
+
+        <EditText
+            android:id="@+id/et_password"
+            style="@style/TG.Input"
+            android:hint="@string/hint_password"
+            android:inputType="textPassword" />
+
+        <LinearLayout
+            android:id="@+id/group_confirm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/TG.Label"
+                android:text="@string/label_confirm" />
+
+            <EditText
+                android:id="@+id/et_confirm"
+                style="@style/TG.Input"
+                android:hint="@string/hint_confirm"
+                android:inputType="textPassword" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_submit"
+            style="@style/TG.PrimaryButton"
+            android:layout_marginTop="20dp">
+
+            <TextView
+                android:id="@+id/tv_submit"
+                style="@style/TG.PrimaryButtonText"
+                android:drawableEnd="@drawable/ic_arrow_right_small"
+                android:drawablePadding="8dp"
+                android:drawableTint="@color/white"
+                android:text="@string/create_account" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:fontFamily="@font/dmsans_regular"
+            android:gravity="center"
+            android:text="@string/terms"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cream"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/fragment_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Bottom navigation: same four destinations on every main screen -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/bottom_nav_height"
+        android:background="@drawable/bg_bottom_bar"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <LinearLayout
+            android:id="@+id/nav_home"
+            style="@style/TG.NavItem">
+
+            <ImageView
+                android:id="@+id/nav_home_icon"
+                style="@style/TG.NavIcon"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_home" />
+
+            <TextView
+                android:id="@+id/nav_home_label"
+                style="@style/TG.NavLabel"
+                android:text="@string/nav_home" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_explore"
+            style="@style/TG.NavItem">
+
+            <ImageView
+                android:id="@+id/nav_explore_icon"
+                style="@style/TG.NavIcon"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_search" />
+
+            <TextView
+                android:id="@+id/nav_explore_label"
+                style="@style/TG.NavLabel"
+                android:text="@string/nav_explore" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_quests"
+            style="@style/TG.NavItem">
+
+            <ImageView
+                android:id="@+id/nav_quests_icon"
+                style="@style/TG.NavIcon"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_flag" />
+
+            <TextView
+                android:id="@+id/nav_quests_label"
+                style="@style/TG.NavLabel"
+                android:text="@string/nav_my_quests" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_profile"
+            style="@style/TG.NavItem">
+
+            <ImageView
+                android:id="@+id/nav_profile_icon"
+                style="@style/TG.NavIcon"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_user" />
+
+            <TextView
+                android:id="@+id/nav_profile_label"
+                style="@style/TG.NavLabel"
+                android:text="@string/nav_profile" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

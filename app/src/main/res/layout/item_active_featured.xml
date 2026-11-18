@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The quest currently in progress: big card with progress and a Check In button. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="8dp"
+    android:layout_marginTop="8dp"
+    android:layout_marginEnd="8dp"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_card"
+    android:elevation="4dp"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="150dp">
+
+        <ImageView
+            android:id="@+id/iv_photo"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/cd_quest_photo"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            style="@style/TG.Pill"
+            android:layout_gravity="top|start"
+            android:layout_margin="14dp"
+            android:background="@drawable/bg_pill_orange"
+            android:letterSpacing="0.08"
+            android:text="@string/in_progress"
+            android:textAllCaps="true"
+            android:textSize="10sp" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_category"
+                style="@style/TG.Eyebrow"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/tv_xp"
+                style="@style/TG.Pill"
+                android:background="@drawable/bg_pill_yellow"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/nunito_regular"
+            android:textColor="@color/text_primary"
+            android:textSize="22sp" />
+
+        <TextView
+            android:id="@+id/tv_deadline"
+            style="@style/TG.Meta"
+            android:layout_marginTop="6dp"
+            android:drawableStart="@drawable/ic_clock_small" />
+
+        <ProgressBar
+            android:id="@+id/progress_quest"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
+            android:layout_marginTop="14dp"
+            android:max="100"
+            android:progressDrawable="@drawable/progress_quest" />
+
+        <LinearLayout
+            android:id="@+id/btn_check_in"
+            style="@style/TG.PrimaryButton"
+            android:layout_height="56dp"
+            android:layout_marginTop="16dp">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="10dp"
+                android:contentDescription="@null"
+                android:duplicateParentState="true"
+                android:src="@drawable/ic_pin"
+                android:tint="@color/white" />
+
+            <TextView
+                style="@style/TG.PrimaryButtonText"
+                android:text="@string/check_in" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
