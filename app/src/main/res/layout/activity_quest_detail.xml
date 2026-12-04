@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cream"
+    android:background="@color/cream">
+
+<LinearLayout
+    android:id="@+id/detail_content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
     android:orientation="vertical">
 
     <ScrollView
@@ -223,9 +228,29 @@
             android:gravity="center_vertical"
             android:text="@string/accept_quest" />
 
+        <ProgressBar
+            android:id="@+id/action_progress"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="12dp"
+            android:indeterminateTint="@color/white"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/tv_action_xp"
             style="@style/TG.PrimaryButtonText"
             android:textSize="15sp" />
     </LinearLayout>
 </LinearLayout>
+
+    <include layout="@layout/view_state" />
+
+    <ImageButton
+        android:id="@+id/btn_state_back"
+        style="@style/TG.CircleButton"
+        android:layout_marginStart="18dp"
+        android:layout_marginTop="20dp"
+        android:contentDescription="@string/cd_back"
+        android:src="@drawable/ic_back"
+        android:visibility="gone" />
+</FrameLayout>

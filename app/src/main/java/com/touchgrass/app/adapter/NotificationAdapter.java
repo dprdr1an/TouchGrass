@@ -13,7 +13,11 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.touchgrass.app.R;
 import com.touchgrass.app.model.AppNotification;
+import com.touchgrass.app.util.Icons;
+import com.touchgrass.app.util.TimeFormat;
 
+import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 
 public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapter.Holder> {
@@ -22,12 +26,29 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
         void onClick(AppNotification notification);
     }
 
-    private final List<AppNotification> items;
+    private final List<AppNotification> items = new ArrayList<>();
     private final OnNotificationClick listener;
+    private final Clock clock;
 
-    public NotificationAdapter(List<AppNotification> items, OnNotificationClick listener) {
-        this.items = items;
+    public NotificationAdapter(OnNotificationClick listener, Clock clock) {
         this.listener = listener;
+        this.clock = clock;
+    }
+
+    public void setItems(List<AppNotification> list) {
+        items.clear();
+        items.addAll(list);
+        notifyDataSetChanged();
+    }
+
+    /** Optimistically shows a notification as read while the server call runs. */
+    public void markReadLocally(String id) {
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).getId().equals(id) && !items.get(i).isRead()) {
+                items.set(i, items.get(i).asRead());
+                notifyItemChanged(i);
+            }
+        }
     }
 
     @NonNull
@@ -40,13 +61,13 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
     @Override
     public void onBindViewHolder(@NonNull Holder h, int position) {
         AppNotification n = items.get(position);
-        h.tile.setBackgroundResource(n.getTileRes());
-        h.icon.setImageResource(n.getIconRes());
-        h.icon.setImageTintList(ColorStateList.valueOf(
-                ContextCompat.getColor(h.itemView.getContext(), n.getIconColorRes())));
+        int[] style = Icons.notification(n.getType());
+        h.tile.setBackgroundResource(style[1]);
+        h.icon.setImageResource(style[0]);
+        h.icon.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(h.itemView.getContext(), style[2])));
         h.title.setText(n.getTitle());
         h.message.setText(n.getMessage());
-        h.time.setText(n.getTime());
+        h.time.setText(TimeFormat.relative(n.getCreatedAt(), clock.instant(), clock.getZone()));
         h.dot.setVisibility(n.isRead() ? View.INVISIBLE : View.VISIBLE);
         h.itemView.setOnClickListener(v -> listener.onClick(n));
     }

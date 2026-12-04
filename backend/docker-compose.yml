@@ -1,0 +1,20 @@
+# Optional: local PostgreSQL via Docker (alternative to `npm run db:dev`).
+# Development only. The credentials below are local placeholders, not secrets.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: touchgrass
+      POSTGRES_PASSWORD: touchgrass
+      POSTGRES_DB: touchgrass
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U touchgrass -d touchgrass"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  pgdata:

@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.touchgrass.app.R;
 import com.touchgrass.app.model.Quest;
+import com.touchgrass.app.util.Icons;
 import com.touchgrass.app.util.Ui;
 
 import java.util.ArrayList;
@@ -22,8 +23,7 @@ public class QuestCardAdapter extends RecyclerView.Adapter<QuestCardAdapter.Hold
     private final List<Quest> quests = new ArrayList<>();
     private final boolean carousel;
 
-    public QuestCardAdapter(List<Quest> quests, boolean carousel) {
-        this.quests.addAll(quests);
+    public QuestCardAdapter(boolean carousel) {
         this.carousel = carousel;
     }
 
@@ -53,7 +53,7 @@ public class QuestCardAdapter extends RecyclerView.Adapter<QuestCardAdapter.Hold
     @Override
     public void onBindViewHolder(@NonNull Holder h, int position) {
         Quest q = quests.get(position);
-        h.photo.setImageResource(q.getImageRes());
+        h.photo.setImageResource(Icons.questPhoto(q.getImageKey()));
         h.difficulty.setText(q.getDifficulty());
         h.xp.setText(q.getXpLabel());
         h.category.setText(q.getCategory());

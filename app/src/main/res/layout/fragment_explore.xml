@@ -152,18 +152,10 @@
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp" />
 
-            <TextView
-                android:id="@+id/tv_empty"
+            <include
+                layout="@layout/view_state"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="48dp"
-                android:fontFamily="@font/nunito_regular"
-                android:gravity="center"
-                android:lineSpacingExtra="4dp"
-                android:text="@string/explore_empty"
-                android:textColor="@color/text_secondary"
-                android:textSize="15sp"
-                android:visibility="gone" />
+                android:layout_height="wrap_content" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

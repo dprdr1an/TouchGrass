@@ -1,23 +1,31 @@
 package com.touchgrass.app.model;
 
-import androidx.annotation.DrawableRes;
+import java.time.Instant;
 
-public class Achievement {
+public final class Achievement {
 
+    private final String id;
+    private final String slug;
     private final String name;
     private final String description;
-    @DrawableRes private final int iconRes;
-    private final boolean unlocked;
+    private final String iconKey;
+    private final Instant unlockedAt;
 
-    public Achievement(String name, String description, int iconRes, boolean unlocked) {
+    public Achievement(String id, String slug, String name, String description, String iconKey, Instant unlockedAt) {
+        this.id = id;
+        this.slug = slug;
         this.name = name;
         this.description = description;
-        this.iconRes = iconRes;
-        this.unlocked = unlocked;
+        this.iconKey = iconKey;
+        this.unlockedAt = unlockedAt;
     }
 
+    public String getId() { return id; }
+    public String getSlug() { return slug; }
     public String getName() { return name; }
     public String getDescription() { return description; }
-    public int getIconRes() { return iconRes; }
-    public boolean isUnlocked() { return unlocked; }
+    public String getIconKey() { return iconKey; }
+    /** Null while locked. */
+    public Instant getUnlockedAt() { return unlockedAt; }
+    public boolean isUnlocked() { return unlockedAt != null; }
 }

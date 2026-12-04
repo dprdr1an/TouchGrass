@@ -1,6 +1,12 @@
 package com.touchgrass.app.data;
 
-/** Current Explore filters. Each section allows one choice. */
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * The Explore filters (UI state, kept for the app session). The Filters screen edits a copy
+ * and applies it only on "Show N quests". Each label maps to a documented API query value.
+ */
 public class FilterState {
 
     public static final String[] CATEGORIES = {"Outdoors", "Social", "Creative", "Fitness", "Food", "Relax"};
@@ -19,20 +25,45 @@ public class FilterState {
 
     public FilterState copy() {
         FilterState f = new FilterState();
-        f.category = category;
-        f.difficulty = difficulty;
-        f.duration = duration;
-        f.location = location;
-        f.activityType = activityType;
+        f.applyFrom(this);
         return f;
     }
 
-    /** "Clear all" — the widest possible search. */
+    public void applyFrom(FilterState other) {
+        category = other.category;
+        difficulty = other.difficulty;
+        duration = other.duration;
+        location = other.location;
+        activityType = other.activityType;
+    }
+
+    /** "Clear all": the widest possible search. */
     public void clear() {
         category = null;
         difficulty = "Any";
         duration = null;
         location = "Anywhere";
         activityType = "Either";
+    }
+
+    /** GET /api/v1/quests query parameters for these selections. */
+    public Map<String, String> toQueryParams() {
+        Map<String, String> p = new LinkedHashMap<>();
+        if (category != null) p.put("category", category);
+        if (difficulty != null && !"Any".equals(difficulty)) p.put("difficulty", difficulty);
+        if (duration != null) {
+            switch (duration) {
+                case "Under 30 min": p.put("duration", "under30"); break;
+                case "Under 1 hour": p.put("duration", "under60"); break;
+                case "1–2 hours": p.put("duration", "60to120"); break;
+                case "Half day": p.put("duration", "halfday"); break;
+                default: break;
+            }
+        }
+        if ("Near me".equals(location)) p.put("location", "near");
+        else if ("At home".equals(location)) p.put("location", "home");
+        if ("Solo".equals(activityType)) p.put("activity", "solo");
+        else if ("With friends".equals(activityType)) p.put("activity", "group");
+        return p;
     }
 }

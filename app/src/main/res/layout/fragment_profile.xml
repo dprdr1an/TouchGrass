@@ -23,10 +23,15 @@
             android:layout_gravity="center_vertical|end" />
     </FrameLayout>
 
-    <androidx.core.widget.NestedScrollView
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/profile_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -351,6 +356,17 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/btn_delete_account"
+                style="@style/TG.TextLink"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/delete_account"
+                android:textColor="@color/error"
+                android:textSize="12sp" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+        <include layout="@layout/view_state" />
+    </FrameLayout>
 </LinearLayout>

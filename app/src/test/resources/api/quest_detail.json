@@ -1,0 +1,33 @@
+{
+  "quest": {
+    "id": "d6a952cd-2e16-4ee4-89f6-b527c2b16d37",
+    "slug": "golden-hour-walk",
+    "title": "Golden Hour Walk",
+    "description": "Trade blue light for golden light. Take an easy walk while the sky puts on its best show.",
+    "category": "Outdoors",
+    "difficulty": "Easy",
+    "xpReward": 250,
+    "durationMinutes": 30,
+    "distanceLabel": "0.8 mi",
+    "locationLabel": "Riverside Park (demo)",
+    "isAtHome": false,
+    "isGroup": false,
+    "availabilityLabel": "Best around sunset",
+    "completionWindowHours": null,
+    "tip": "Bring water and invite a friend for bonus good vibes.",
+    "imageKey": "hike",
+    "featured": true,
+    "myStatus": "active"
+  },
+  "steps": [
+    "Head to Riverside Park before sunset.",
+    "Walk the river loop for at least 30 minutes.",
+    "Check in when you finish your walk."
+  ],
+  "myAssignment": {
+    "id": "43e422e7-e304-4269-bcc8-256b3135dc32",
+    "status": "active",
+    "acceptedAt": "2026-03-02T02:00:00.000Z",
+    "dueAt": "2026-03-02T15:59:00.000Z"
+  }
+}

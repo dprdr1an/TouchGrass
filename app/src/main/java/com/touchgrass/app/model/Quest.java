@@ -1,76 +1,84 @@
 package com.touchgrass.app.model;
 
-import androidx.annotation.DrawableRes;
+import java.util.Locale;
 
-/** A real-world "side quest" the user can accept and complete. */
-public class Quest {
+/** A quest from the catalog (GET /api/v1/quests). Immutable; built by the API mapper. */
+public final class Quest {
 
     private final String id;
+    private final String slug;
     private final String title;
+    private final String description;
     private final String category;
     private final String difficulty;
-    private final int xp;
+    private final int xpReward;
     private final int durationMinutes;
-    private final String distance;
-    private final String location;
+    private final String distanceLabel;
+    private final String locationLabel;
     private final boolean atHome;
-    private final boolean withFriends;
-    private final String deadline;
-    private final String description;
-    private final String[] steps;
+    private final boolean group;
+    private final String availabilityLabel;
+    private final Integer completionWindowHours;
     private final String tip;
-    @DrawableRes
-    private final int imageRes;
+    private final String imageKey;
+    private final boolean featured;
+    /** True when the signed-in user holds an active assignment for this quest. */
+    private final boolean mine;
 
-    public Quest(String id, String title, String category, String difficulty, int xp,
-                 int durationMinutes, String distance, String location, boolean atHome,
-                 boolean withFriends, String deadline, String description, String[] steps,
-                 String tip, @DrawableRes int imageRes) {
+    public Quest(String id, String slug, String title, String description, String category,
+                 String difficulty, int xpReward, int durationMinutes, String distanceLabel,
+                 String locationLabel, boolean atHome, boolean group, String availabilityLabel,
+                 Integer completionWindowHours, String tip, String imageKey, boolean featured,
+                 boolean mine) {
         this.id = id;
+        this.slug = slug;
         this.title = title;
+        this.description = description;
         this.category = category;
         this.difficulty = difficulty;
-        this.xp = xp;
+        this.xpReward = xpReward;
         this.durationMinutes = durationMinutes;
-        this.distance = distance;
-        this.location = location;
+        this.distanceLabel = distanceLabel;
+        this.locationLabel = locationLabel;
         this.atHome = atHome;
-        this.withFriends = withFriends;
-        this.deadline = deadline;
-        this.description = description;
-        this.steps = steps;
+        this.group = group;
+        this.availabilityLabel = availabilityLabel;
+        this.completionWindowHours = completionWindowHours;
         this.tip = tip;
-        this.imageRes = imageRes;
+        this.imageKey = imageKey;
+        this.featured = featured;
+        this.mine = mine;
     }
 
     public String getId() { return id; }
+    public String getSlug() { return slug; }
     public String getTitle() { return title; }
+    public String getDescription() { return description; }
     public String getCategory() { return category; }
     public String getDifficulty() { return difficulty; }
-    public int getXp() { return xp; }
+    public int getXp() { return xpReward; }
     public int getDurationMinutes() { return durationMinutes; }
-    public String getDistance() { return distance; }
-    public String getLocation() { return location; }
+    public String getDistance() { return distanceLabel; }
+    public String getLocation() { return locationLabel; }
     public boolean isAtHome() { return atHome; }
-    public boolean isWithFriends() { return withFriends; }
-    public String getDeadline() { return deadline; }
-    public String getDescription() { return description; }
-    public String[] getSteps() { return steps; }
+    public boolean isGroup() { return group; }
+    /** May be null. */
+    public String getAvailabilityLabel() { return availabilityLabel; }
+    /** May be null: the deadline is then the end of the user's local day. */
+    public Integer getCompletionWindowHours() { return completionWindowHours; }
     public String getTip() { return tip; }
-    public int getImageRes() { return imageRes; }
+    public String getImageKey() { return imageKey; }
+    public boolean isFeatured() { return featured; }
+    public boolean isMine() { return mine; }
 
     public String getXpLabel() {
-        return "+" + xp + " XP";
+        return "+" + xpReward + " XP";
     }
 
     /** "30 min", "1 hr", "2.5 hr" */
     public String getDurationLabel() {
-        if (durationMinutes < 60) {
-            return durationMinutes + " min";
-        }
-        if (durationMinutes % 60 == 0) {
-            return (durationMinutes / 60) + " hr";
-        }
-        return String.format(java.util.Locale.US, "%.1f hr", durationMinutes / 60f);
+        if (durationMinutes < 60) return durationMinutes + " min";
+        if (durationMinutes % 60 == 0) return (durationMinutes / 60) + " hr";
+        return String.format(Locale.US, "%.1f hr", durationMinutes / 60f);
     }
 }

@@ -13,24 +13,39 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.touchgrass.app.R;
-import com.touchgrass.app.data.DataRepository;
+import com.touchgrass.app.TouchGrassApp;
+import com.touchgrass.app.api.ApiException;
+import com.touchgrass.app.async.TaskScope;
+import com.touchgrass.app.async.Tasks;
+import com.touchgrass.app.model.UserProfile;
+import com.touchgrass.app.repo.AuthRepository;
+import com.touchgrass.app.util.ErrorMessages;
+import com.touchgrass.app.util.TimeFormat;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TimeZone;
 
-/** Sign Up and Log In share one screen with a segmented switch at the top. */
+/**
+ * Sign Up and Log In share one screen with a segmented switch at the top. Input is checked
+ * on the device first, then by the server; server field errors are shown inline.
+ */
 public class AuthActivity extends AppCompatActivity {
 
     public static final String EXTRA_MODE = "mode";
     public static final String MODE_SIGN_UP = "sign_up";
     public static final String MODE_LOG_IN = "log_in";
     private static final String STATE_SIGN_UP = "is_sign_up";
+    private static final int MINIMUM_AGE = 13;
 
+    private final TaskScope tasks = new TaskScope();
     private boolean isSignUp = true;
+    private boolean submitting = false;
 
-    private TextView eyebrow, title, subtitle, tabSignUp, tabLogIn, submitText;
-    private View groupFirstName, groupBirthday, groupConfirm;
+    private TextView eyebrow, title, subtitle, tabSignUp, tabLogIn, submitText, formError;
+    private View groupFirstName, groupBirthday, groupConfirm, submitButton, submitProgress;
     private EditText etFirstName, etBirthday, etEmail, etPassword, etConfirm;
     private final Calendar birthday = Calendar.getInstance();
     private boolean birthdayPicked = false;
@@ -46,6 +61,9 @@ public class AuthActivity extends AppCompatActivity {
         tabSignUp = findViewById(R.id.tab_signup);
         tabLogIn = findViewById(R.id.tab_login);
         submitText = findViewById(R.id.tv_submit);
+        submitButton = findViewById(R.id.btn_submit);
+        submitProgress = findViewById(R.id.submit_progress);
+        formError = findViewById(R.id.tv_form_error);
         groupFirstName = findViewById(R.id.group_first_name);
         groupBirthday = findViewById(R.id.group_birthday);
         groupConfirm = findViewById(R.id.group_confirm);
@@ -65,9 +83,15 @@ public class AuthActivity extends AppCompatActivity {
         tabSignUp.setOnClickListener(v -> setMode(true));
         tabLogIn.setOnClickListener(v -> setMode(false));
         etBirthday.setOnClickListener(v -> pickBirthday());
-        findViewById(R.id.btn_submit).setOnClickListener(v -> submit());
+        submitButton.setOnClickListener(v -> submit());
 
         setMode(isSignUp);
+    }
+
+    @Override
+    protected void onDestroy() {
+        tasks.cancelAll();
+        super.onDestroy();
     }
 
     @Override
@@ -77,6 +101,7 @@ public class AuthActivity extends AppCompatActivity {
     }
 
     private void setMode(boolean signUp) {
+        if (submitting) return;
         isSignUp = signUp;
         eyebrow.setText(signUp ? R.string.signup_eyebrow : R.string.login_eyebrow);
         title.setText(signUp ? R.string.signup_title : R.string.login_title);
@@ -87,7 +112,6 @@ public class AuthActivity extends AppCompatActivity {
         groupFirstName.setVisibility(visibility);
         groupBirthday.setVisibility(visibility);
         groupConfirm.setVisibility(visibility);
-        // When the first-name field is hidden, give the email label the top spacing instead.
         View emailLabel = findViewById(R.id.label_email);
         android.view.ViewGroup.MarginLayoutParams lp =
                 (android.view.ViewGroup.MarginLayoutParams) emailLabel.getLayoutParams();
@@ -122,18 +146,27 @@ public class AuthActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    /** Age check on the device only. The birthday is never sent or stored (data minimisation). */
+    private boolean isOldEnough() {
+        Calendar cutoff = Calendar.getInstance();
+        cutoff.add(Calendar.YEAR, -MINIMUM_AGE);
+        return !birthday.after(cutoff);
+    }
+
     private void clearErrors() {
         etFirstName.setError(null);
         etBirthday.setError(null);
         etEmail.setError(null);
         etPassword.setError(null);
         etConfirm.setError(null);
+        formError.setVisibility(View.GONE);
     }
 
     private void submit() {
+        if (submitting) return;
         clearErrors();
         String firstName = etFirstName.getText().toString().trim();
-        String email = etEmail.getText().toString().trim();
+        String email = etEmail.getText().toString().trim().toLowerCase(Locale.US);
         String password = etPassword.getText().toString();
         String confirm = etConfirm.getText().toString();
         EditText firstInvalid = null;
@@ -146,13 +179,16 @@ public class AuthActivity extends AppCompatActivity {
             if (!birthdayPicked) {
                 etBirthday.setError(getString(R.string.error_required));
                 if (firstInvalid == null) firstInvalid = etBirthday;
+            } else if (!isOldEnough()) {
+                etBirthday.setError(getString(R.string.error_age));
+                if (firstInvalid == null) firstInvalid = etBirthday;
             }
         }
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             etEmail.setError(getString(TextUtils.isEmpty(email) ? R.string.error_required : R.string.error_email));
             if (firstInvalid == null) firstInvalid = etEmail;
         }
-        if (password.length() < 8) {
+        if (isSignUp ? password.length() < 8 : password.isEmpty()) {
             etPassword.setError(getString(TextUtils.isEmpty(password) ? R.string.error_required : R.string.error_password));
             if (firstInvalid == null) firstInvalid = etPassword;
         }
@@ -160,20 +196,73 @@ public class AuthActivity extends AppCompatActivity {
             etConfirm.setError(getString(R.string.error_confirm));
             if (firstInvalid == null) firstInvalid = etConfirm;
         }
-
         if (firstInvalid != null) {
             if (firstInvalid != etBirthday) firstInvalid.requestFocus();
             return;
         }
 
-        if (isSignUp) {
-            DataRepository.get().signUp(firstName, email);
-        } else {
-            DataRepository.get().logIn(email);
+        setSubmitting(true);
+        AuthRepository auth = TouchGrassApp.container(this).auth;
+        final boolean signUp = isSignUp;
+        tasks.add(Tasks.run(
+                () -> signUp
+                        ? auth.register(firstName, email, password, TimeFormat.deviceTimeZoneId(TimeZone.getDefault()))
+                        : auth.login(email, password),
+                new Tasks.Callback<UserProfile>() {
+                    @Override public void onSuccess(UserProfile user) {
+                        Intent i = new Intent(AuthActivity.this, MainActivity.class);
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        startActivity(i);
+                        finish();
+                    }
+
+                    @Override public void onError(ApiException error) {
+                        setSubmitting(false);
+                        showServerError(error);
+                    }
+                }));
+    }
+
+    private void setSubmitting(boolean value) {
+        submitting = value;
+        submitButton.setEnabled(!value);
+        submitProgress.setVisibility(value ? View.VISIBLE : View.GONE);
+        if (value) submitText.setText(isSignUp ? R.string.creating_account : R.string.signing_in);
+        else submitText.setText(isSignUp ? R.string.create_account : R.string.log_in);
+    }
+
+    /** Server field errors go next to their fields; anything else above the button. */
+    private void showServerError(ApiException error) {
+        if (error.is("EMAIL_TAKEN")) {
+            etEmail.setError(error.getMessage());
+            etEmail.requestFocus();
+            return;
         }
-        Intent i = new Intent(this, MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(i);
-        finish();
+        if (error.is("INVALID_CREDENTIALS")) {
+            etPassword.setError(error.getMessage());
+            etPassword.requestFocus();
+            return;
+        }
+        boolean placed = false;
+        for (Map.Entry<String, String> e : error.getFieldErrors().entrySet()) {
+            EditText field = fieldFor(e.getKey());
+            if (field != null) {
+                field.setError(e.getValue());
+                placed = true;
+            }
+        }
+        if (!placed) {
+            formError.setText(ErrorMessages.of(this, error));
+            formError.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private EditText fieldFor(String apiField) {
+        switch (apiField) {
+            case "firstName": return etFirstName;
+            case "email": return etEmail;
+            case "password": return etPassword;
+            default: return null;
+        }
     }
 }

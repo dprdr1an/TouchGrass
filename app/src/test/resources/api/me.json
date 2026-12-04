@@ -1,0 +1,19 @@
+{
+  "id": "86b351d9-4fa4-4568-aaab-f612c038f328",
+  "email": "alex@example.com",
+  "firstName": "Alex",
+  "lastName": null,
+  "timezone": "Asia/Manila",
+  "avatarUrl": null,
+  "createdAt": "2026-12-04T04:17:37.175Z",
+  "stats": {
+    "totalXp": 250,
+    "level": 1,
+    "levelTitle": "Explorer",
+    "xpIntoLevel": 250,
+    "xpPerLevel": 1000,
+    "streakDays": 1,
+    "questsCompleted": 1,
+    "offlineHours": 0
+  }
+}

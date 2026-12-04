@@ -122,4 +122,34 @@ Try clearing a filter or two.</string>
     <string name="unlocked_count">%1$d of %2$d unlocked</string>
     <string name="action_accepted_check_in">Check In Now</string>
     <string name="achievement_locked">Locked: %1$s</string>
+    <!-- Backend-connected states -->
+    <string name="session_expired">Your session ended. Please sign in again.</string>
+    <string name="error_network">Can\'t reach Touch Grass. Check your connection and try again.</string>
+    <string name="error_server">Something went wrong on our side. Please try again.</string>
+    <string name="try_again">Try again</string>
+    <string name="recommended_empty">You\'re on every featured quest. Explore for more!</string>
+    <string name="check_in_no_xp">%1$s is logged. XP for a quest is awarded once per day, so this one counts for history only.</string>
+    <string name="badge_unlocked_message">New badge: %1$s 🏅</string>
+    <string name="error_age">You need to be at least 13 to use Touch Grass.</string>
+    <string name="signing_in">Signing in…</string>
+    <string name="creating_account">Creating account…</string>
+    <string name="counting_quests">Counting quests…</string>
+    <string name="show_quests_generic">Show quests</string>
+    <string name="notifications_empty">No notifications yet.\nComplete a quest and we\'ll cheer you on here.</string>
+    <string name="up_next_due">Due %1$s</string>
+    <string name="deadline_end_of_day">Today by 11:59 PM</string>
+    <string name="deadline_window">Within %1$d hours</string>
+    <string name="expired_when">Expired %1$s</string>
+    <string name="xp_repeat">+0 XP</string>
+    <string name="delete_account">Delete account</string>
+    <string name="delete_account_title">Delete your account?</string>
+    <string name="delete_account_message">This permanently deletes your profile, quests, XP, badges and notifications. Enter your password to confirm.</string>
+    <string name="delete_account_confirm">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="password_hint">Password</string>
+    <string name="account_deleted">Your account was deleted.</string>
+    <string name="working">Working…</string>
+    <string name="recent_win_empty">No wins yet. Your first one is a walk away.</string>
+    <string name="quest_not_found">This quest isn\'t available anymore.</string>
+    <string name="achievements_empty">No badges yet.</string>
 </resources>

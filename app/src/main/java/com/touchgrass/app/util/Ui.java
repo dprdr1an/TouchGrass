@@ -1,6 +1,5 @@
 package com.touchgrass.app.util;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.view.View;
@@ -11,8 +10,11 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 
 import com.touchgrass.app.R;
-import com.touchgrass.app.data.DataRepository;
-import com.touchgrass.app.model.Quest;
+import com.touchgrass.app.TouchGrassApp;
+import com.touchgrass.app.api.ApiException;
+import com.touchgrass.app.async.TaskScope;
+import com.touchgrass.app.async.Tasks;
+import com.touchgrass.app.model.CheckInResult;
 import com.touchgrass.app.ui.NotificationsActivity;
 import com.touchgrass.app.ui.QuestDetailActivity;
 
@@ -43,13 +45,26 @@ public final class Ui {
         context.startActivity(i);
     }
 
-    /** Wires the shared header bell: opens Notifications and shows the dot when unread. */
-    public static void bindBell(View root) {
+    /**
+     * Wires the shared header bell: opens Notifications, and shows the dot when the server
+     * reports unread notifications. Offline, the dot stays hidden rather than guessing.
+     */
+    public static void bindBell(View root, TaskScope scope) {
         View bell = root.findViewById(R.id.btn_bell);
         View dot = root.findViewById(R.id.bell_dot);
-        dot.setVisibility(DataRepository.get().hasUnread() ? View.VISIBLE : View.GONE);
         bell.setOnClickListener(v ->
                 v.getContext().startActivity(new Intent(v.getContext(), NotificationsActivity.class)));
+        dot.setVisibility(View.GONE);
+        scope.add(Tasks.run(() -> TouchGrassApp.container(root.getContext()).profile.unreadNotificationCount(),
+                new Tasks.Callback<Integer>() {
+                    @Override public void onSuccess(Integer unread) {
+                        dot.setVisibility(unread > 0 ? View.VISIBLE : View.GONE);
+                    }
+
+                    @Override public void onError(ApiException error) {
+                        dot.setVisibility(View.GONE);
+                    }
+                }));
     }
 
     /** Pill-shaped chip used for the Explore category row. */
@@ -69,20 +84,24 @@ public final class Ui {
                 selected ? R.drawable.ic_check_small : 0, 0);
     }
 
-    /**
-     * Completes the quest, then celebrates with a dialog.
-     * @param onDone runs after the dialog closes (refresh the screen there).
-     */
-    public static void checkIn(Activity activity, Quest quest, Runnable onDone) {
-        DataRepository repo = DataRepository.get();
-        boolean levelUp = repo.checkIn(quest.getId());
-        String message = activity.getString(R.string.check_in_message, quest.getXp(), quest.getTitle());
-        if (levelUp) {
-            message += "\n\n" + activity.getString(R.string.level_up_message, repo.getLevel());
+    /** Celebrates a check-in using only what the server reported. */
+    public static void showCheckInResult(Context context, CheckInResult result, Runnable onDone) {
+        String title = result.getQuestTitle();
+        StringBuilder message = new StringBuilder();
+        if (result.getXpAwarded() > 0) {
+            message.append(context.getString(R.string.check_in_message, result.getXpAwarded(), title));
+        } else {
+            message.append(context.getString(R.string.check_in_no_xp, title));
         }
-        new AlertDialog.Builder(activity)
+        if (result.isLeveledUp()) {
+            message.append("\n\n").append(context.getString(R.string.level_up_message, result.getStats().getLevel()));
+        }
+        for (String badge : result.getUnlockedAchievementNames()) {
+            message.append("\n\n").append(context.getString(R.string.badge_unlocked_message, badge));
+        }
+        new AlertDialog.Builder(context)
                 .setTitle(R.string.check_in_title)
-                .setMessage(message)
+                .setMessage(message.toString())
                 .setPositiveButton(R.string.nice, null)
                 .setOnDismissListener(d -> {
                     if (onDone != null) onDone.run();

@@ -1,0 +1,390 @@
+# Touch Grass API
+
+REST backend for the Touch Grass Android app: Node.js 22 + TypeScript, Fastify 5, PostgreSQL (17 in dev/test), Kysely.
+The machine-readable contract is **[`openapi.json`](openapi.json)**, generated from the route schemas. In development it is also served at `http://localhost:8080/docs`.
+
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Database: migrations and seed](#database-migrations-and-seed)
+- [Tests and quality gates](#tests-and-quality-gates)
+- [API reference](#api-reference)
+- [Business rules](#business-rules)
+- [Security, privacy and retention](#security-privacy-and-retention)
+- [Production checklist](#production-checklist)
+
+---
+
+## Quick start
+
+Prerequisites: **Node.js ≥ 22.12** and npm. Docker is optional.
+
+```bash
+cd backend
+npm install
+npm run keys:dev                 # creates .env from .env.example + a fresh Ed25519 dev signing key
+npm run db:dev                   # terminal 1: local PostgreSQL on :5433 (no Docker needed; data in .pgdata/)
+#   or: docker compose up -d db  # same port and credentials, if you prefer Docker
+npm run db:migrate               # terminal 2: create/upgrade the schema
+SEED_ALLOW=true npm run db:seed  # load the demo quest + badge catalog (idempotent, no users)
+npm run dev                      # API on http://localhost:8080 (auto-reload)
+```
+
+Check it: `curl http://localhost:8080/health` → `{"status":"ok","database":"ok"}`.
+
+Stop: Ctrl+C in each terminal (or `docker compose down`). To reset the dev database, stop `db:dev` and delete `.pgdata/`.
+
+### Connecting the Android app
+
+| Where the app runs | Base URL | Notes |
+|---|---|---|
+| Android **emulator** | `http://10.0.2.2:8080/` (debug default) | `10.0.2.2` is the emulator's alias for your computer. |
+| **Physical device** over USB | `http://localhost:8080/` | Run `adb reverse tcp:8080 tcp:8080` once per connection. Set `touchgrass.apiBaseUrl=http://localhost:8080/` in `local.properties`. |
+| Physical device over Wi-Fi | not supported in debug | It would need cleartext HTTP to a LAN IP. Use `adb reverse`, or put the API behind HTTPS. |
+| Release builds | must be `https://…` | The Gradle build fails if a release base URL isn't HTTPS. |
+
+---
+
+## Configuration
+
+All configuration comes from environment variables. `.env` is loaded in development and is git-ignored. See [`.env.example`](.env.example).
+
+| Variable | Required | Default | Meaning |
+|---|---|---|---|
+| `NODE_ENV` | | `development` | `development`, `test` or `production` |
+| `HOST` / `PORT` | | `0.0.0.0` / `8080` | Listen address |
+| `LOG_LEVEL` | | `info` | pino level. Secrets are always redacted. |
+| `DATABASE_URL` | **yes** | | `postgres://user:pass@host:port/db` |
+| `JWT_PRIVATE_KEY` | **yes** | | Ed25519 PKCS#8 PEM (one line with `\n` escapes is fine) |
+| `JWT_ISSUER` | prod | `touchgrass-api-dev` | `iss` claim |
+| `JWT_AUDIENCE` | prod | `touchgrass-android` | `aud` claim |
+| `ACCESS_TOKEN_TTL` | | `15m` | Max `1h` |
+| `REFRESH_TOKEN_TTL` | | `30d` | Refresh token lifetime |
+| `AUTH_RATE_LIMIT_PER_MINUTE` | | `10` | Per-IP limit on register/login/refresh/delete-account |
+| `TRUST_PROXY` | | `false` | `true` only behind a trusted reverse proxy (client IP from `X-Forwarded-For`) |
+| `SEED_ALLOW` | | `false` | The seed command refuses to run unless `true`. It always refuses in production. |
+| `TEST_DATABASE_URL` | | | Tests use this server, which needs CREATE DATABASE rights, instead of a throwaway embedded PostgreSQL |
+
+The server **refuses to start** if configuration is missing or invalid and prints every problem at once. Examples: no signing key, a non-Ed25519 key, `JWT_ISSUER`/`JWT_AUDIENCE` missing in production, an access-token TTL over 1 h.
+
+---
+
+## Database: migrations and seed
+
+- **Migrations** live in `src/db/migrations/` and are registered in `src/db/migrator.ts`. They are applied in order by `npm run db:migrate` (in production: `node dist/src/db/migrate-cli.js`). History is kept in the `kysely_migration` table.
+- They are **forward-only**: there are no down migrations. To change the schema, add a new migration with the next number. Never edit one that has been applied anywhere. To undo a production migration, restore the backup taken right before it. **Back up before every production migration.**
+- The schema is reproducible from an empty database. The test suite checks this on every run.
+- **Seed** (`npm run db:seed`, needs `SEED_ALLOW=true`, refused in production): upserts the 17 demo quests and 9 badges by slug, so IDs stay stable and re-running is safe. It creates **no users and no passwords**. Place names, distances and availability text are demo data, marked "(demo)" where they look like real places.
+
+Schema summary (all timestamps `timestamptz` in UTC):
+
+| Table | Purpose and key constraints |
+|---|---|
+| `users` | Lower-cased unique `email`, argon2id `password_hash` (never returned), names, IANA `timezone`, `status` |
+| `refresh_tokens` | SHA-256 `token_hash` (unique), `family_id` for rotation and reuse detection, `expires_at`, `revoked_at` |
+| `quests`, `quest_steps` | Catalog. Unique `slug`. Enums for category and difficulty. XP 1–10,000. Ordered steps. |
+| `user_quests` | Assignments. Status `active`/`completed`/`expired`, with a CHECK tying each status to its timestamps. **Partial unique index: one active assignment per user per quest.** |
+| `achievements`, `user_achievements` | Badge catalog with machine-readable criteria. `(user, achievement)` primary key. |
+| `activity_events` | Append-only ledger. **Total XP = SUM(`xp_delta`)**. A unique index allows one `quest_completed` event per assignment. |
+| `notifications` | Per-user, `read_at` null = unread |
+
+Derived values (XP, level, streak, quest count, offline hours) are **computed from these rows on read**, never stored as counters.
+
+---
+
+## Tests and quality gates
+
+```bash
+npm run check        # = typecheck + lint + all tests
+npm test             # vitest; starts a throwaway PostgreSQL automatically
+npm run typecheck
+npm run lint
+npm run openapi      # regenerate openapi.json after changing any route schema
+npm run build && npm start
+```
+
+- Every test file runs against its **own freshly migrated database** on a real PostgreSQL: embedded via npm, or `TEST_DATABASE_URL`. No shared mutable data, no network, no credentials.
+- Time is injected (`clock`), so deadlines, streak boundaries, DST and token expiry are tested deterministically.
+- **Coverage:**
+  - config validation;
+  - migrations from empty, and constraints;
+  - idempotent seed;
+  - register/login/refresh/logout, including refresh-token reuse detection;
+  - rate limits and the per-account throttle;
+  - log redaction;
+  - cross-user isolation;
+  - quest filtering, search and pagination;
+  - accept/check-in transaction: replay, concurrency, once-per-day XP, level-up, expiry;
+  - streaks across days and timezones;
+  - achievement rules;
+  - notification read state.
+- `test/contract.test.ts` validates real responses against `openapi.json` and fails if the committed file is stale.
+
+---
+
+## API reference
+
+Base path `/api/v1`. JSON in and out. Request bodies are limited to 16 KB, and unknown body fields are ignored. Times are ISO-8601 UTC. IDs are UUIDs generated by the server.
+
+**Auth:** send `Authorization: Bearer <accessToken>`. User-owned data is always taken from the token's user. The client never sends a user ID.
+
+**Errors**: every non-2xx response uses the same envelope. `requestId` matches the `x-request-id` response header.
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "Some fields are invalid.",
+             "details": [{ "field": "email", "message": "must match format \"email\"" }] },
+  "requestId": "6f1c…" }
+```
+
+| Code | HTTP | When |
+|---|---|---|
+| `VALIDATION_ERROR` | 400 | Bad or missing fields. `details` lists them. |
+| `BAD_REQUEST` | 400 | Unreadable body (e.g. malformed JSON) |
+| `UNAUTHORIZED` | 401 | Missing, invalid or expired access token, or invalid refresh token |
+| `INVALID_CREDENTIALS` | 401 | Login failed. Same message whether the email exists or not. |
+| `FORBIDDEN` | 403 | Wrong password when deleting the account |
+| `NOT_FOUND` | 404 | Unknown resource, **including another user's resources** |
+| `EMAIL_TAKEN` | 409 | Register with an existing email |
+| `QUEST_EXPIRED` | 409 | Check-in after the deadline |
+| `QUEST_UNAVAILABLE` | 409 | Accepting a deactivated quest |
+| `PAYLOAD_TOO_LARGE` | 413 | Body over 16 KB |
+| `RATE_LIMITED` | 429 | Too many auth attempts |
+| `SERVICE_UNAVAILABLE` | 503 | Readiness check: database unreachable |
+| `INTERNAL` | 500 | Unexpected error. Details are only in the server log, under the request ID. |
+
+**Pagination:** list endpoints take `page` (≥ 1, default 1) and `pageSize` (1–50, default 20), and return `{ items, page, pageSize, total }`. `total` is computed by the server for the current filters.
+
+### Health
+
+| | |
+|---|---|
+| `GET /health` (alias `/health/ready`) | Readiness. `200 {"status":"ok","database":"ok"}`, or `503 SERVICE_UNAVAILABLE` |
+| `GET /health/live` | Liveness. `200 {"status":"ok"}`. Never touches the database. |
+
+### Auth
+
+#### `POST /auth/register` (public, rate-limited)
+```json
+{ "firstName": "Alex", "lastName": "Morgan", "email": "alex@example.com",
+  "password": "at-least-8-chars", "timezone": "Asia/Manila" }
+```
+- `firstName`: 1–50 characters after trimming. `lastName`: optional.
+- `password`: 8–128 characters.
+- `timezone`: an IANA name. The app sends the device's zone. It is used for "today", deadlines and streaks.
+- The email is trimmed and lower-cased by clients, then normalized again by the server.
+
+→ **201**
+```json
+{ "user": { "id": "…", "email": "alex@example.com", "firstName": "Alex", "lastName": "Morgan",
+            "timezone": "Asia/Manila", "avatarUrl": null, "createdAt": "2026-12-04T03:00:00.000Z" },
+  "tokens": { "tokenType": "Bearer", "accessToken": "eyJ…", "accessTokenExpiresAt": "…",
+              "refreshToken": "q3V…", "refreshTokenExpiresAt": "…" } }
+```
+Errors: 400 `VALIDATION_ERROR`, 409 `EMAIL_TAKEN`, 429 `RATE_LIMITED`. Registration also creates a welcome notification.
+
+#### `POST /auth/login` (public, rate-limited)
+`{ "email": "alex@example.com", "password": "…" }` → **200**, same shape as register.
+401 `INVALID_CREDENTIALS` for any failure, with the same message and similar timing for unknown emails. After 10 failures for one email within 15 minutes, further attempts get 429 until the window passes.
+
+#### `POST /auth/refresh` (public, rate-limited)
+`{ "refreshToken": "…" }` → **200**, same shape, with a **new** refresh token. The old one is now revoked.
+Presenting an already-rotated token is treated as theft: the whole session family is revoked, and the response is 401 `UNAUTHORIZED`. Clients must send one refresh at a time.
+
+#### `POST /auth/logout` (bearer)
+`{ "refreshToken": "…" }` → **204**. Revokes this device's session family. Idempotent. Has no effect on other users' tokens.
+
+### Profile
+
+#### `GET /me` (bearer)
+→ **200**
+```json
+{ "id": "…", "email": "…", "firstName": "Alex", "lastName": null, "timezone": "Asia/Manila",
+  "avatarUrl": null, "createdAt": "…",
+  "stats": { "totalXp": 2680, "level": 3, "levelTitle": "Explorer", "xpIntoLevel": 680, "xpPerLevel": 1000,
+             "streakDays": 4, "questsCompleted": 12, "offlineHours": 9 } }
+```
+
+#### `PATCH /me` (bearer)
+Only `firstName`, `lastName` (string or null) and `timezone` can be changed. Other fields, such as email and id, are ignored. → **200** profile. 400 if nothing valid was sent.
+
+#### `DELETE /me` (bearer, rate-limited)
+`{ "password": "…" }` → **204**. Permanently deletes the account and **all** of its rows (assignments, ledger, badges, notifications, sessions). 403 if the password is wrong.
+
+### Quests
+
+#### `GET /quests` (public; bearer optional)
+The catalog contains no user data, so it is public. With a valid token, each item's `myStatus` is `"active"` if you hold it. An *invalid* token gets a 401, so clients know to refresh.
+
+| Query | Values | Maps to the Filters screen |
+|---|---|---|
+| `q` | text ≤ 100 | Search box. Matches title, category or location, case-insensitive. `%`/`_` are literal. |
+| `category` | `Outdoors` `Social` `Creative` `Fitness` `Food` `Relax` | Category chips |
+| `difficulty` | `Easy` `Medium` `Hard` | Difficulty (omit for "Any") |
+| `duration` | `under30` (≤30 min), `under60` (≤60), `60to120`, `halfday` (>120) | Duration |
+| `location` | `near` (not at home), `home`, `any` | Location. "Near me" has no geolocation: it means "out of the house". |
+| `activity` | `solo`, `group`, `either` | Activity type |
+| `featured` | `true` | Home "Recommended": the curated list, by rank |
+| `excludeActive` | `true` (signed-in only) | Hides quests you already hold |
+
+→ **200** `{ items: Quest[], page, pageSize, total }`.
+
+Order: featured rank, then title.
+
+`Quest`:
+```json
+{ "id": "…", "slug": "golden-hour-walk", "title": "Golden Hour Walk", "description": "…",
+  "category": "Outdoors", "difficulty": "Easy", "xpReward": 250, "durationMinutes": 30,
+  "distanceLabel": "0.8 mi", "locationLabel": "Riverside Park (demo)", "isAtHome": false, "isGroup": false,
+  "availabilityLabel": "Best around sunset", "completionWindowHours": null, "tip": "…",
+  "imageKey": "hike", "featured": true, "myStatus": null }
+```
+`imageKey` names a bundled app image. Unknown keys fall back to the default photo. No images are hosted remotely.
+
+#### `GET /quests/{questId}` (public; bearer optional)
+→ **200** `{ quest, steps: string[], myAssignment: { id, status: "active", acceptedAt, dueAt } | null }`. 404 if the quest is unknown or inactive.
+
+### My quests
+
+#### `GET /me/quests?status=active|completed|expired` (bearer)
+Expires your overdue active quests first, then returns
+`{ items: UserQuest[], page, pageSize, total, counts: { active, completed, expired } }`.
+
+Order: active by `dueAt` (soonest first); completed/expired newest first.
+
+`UserQuest`:
+```json
+{ "id": "…", "status": "active", "acceptedAt": "…", "dueAt": "2026-12-04T15:59:00.000Z",
+  "completedAt": null, "expiredAt": null, "xpAwarded": null, "quest": { …Quest… } }
+```
+
+#### `POST /me/quests` (bearer)
+`{ "questId": "…" }`:
+- **201** creates an assignment.
+- **200** returns your existing active assignment for that quest (safe to retry).
+
+404 if the quest is unknown, 409 `QUEST_UNAVAILABLE` if it is inactive.
+
+#### `POST /me/quests/{userQuestId}/check-in` (bearer)
+No body. The client never sends XP. → **200**
+```json
+{ "userQuest": { …status "completed"… }, "replayed": false, "xpAwarded": 250, "leveledUp": false,
+  "unlockedAchievements": [{ "id": "…", "slug": "first-step", "name": "First Step" }],
+  "stats": { …same as /me… } }
+```
+- **Retry-safe:** calling it again returns the stored outcome with `"replayed": true` and awards nothing.
+- 409 `QUEST_EXPIRED` after the deadline. The assignment is moved to expired.
+- 404 for unknown IDs **or another user's assignment**.
+
+### Achievements, notifications, activity
+
+| Endpoint | Response |
+|---|---|
+| `GET /me/achievements` | `{ items: [{ id, slug, name, description, iconKey, unlocked, unlockedAt }], unlockedCount, total }` in display order |
+| `GET /me/notifications` | Paginated, newest first, plus `unreadCount`. Item: `{ id, type, title, body, targetType: "quest" \| "user_quest" \| "achievements" \| null, targetId, read, readAt, createdAt }`. Clients format relative times from `createdAt`. |
+| `PATCH /me/notifications/read` | Body `{ "ids": [..] }` marks those (only yours); `{}` marks all. → `{ updated, unreadCount }` |
+| `GET /me/activity` | Paginated ledger, newest first: `{ id, type, xpDelta, createdAt, quest: {id,title} \| null, achievement: {id,name} \| null, level }`. Types: `quest_accepted`, `quest_completed`, `quest_expired`, `achievement_unlocked`, `level_up`. |
+
+Notification types: `welcome`, `quest_completed`, `quest_expired`, `achievement_unlocked`, `level_up`. They are generated by the server when those events happen. There are no push notifications and no timed reminders (out of scope; push would need a Firebase project).
+
+---
+
+## Business rules
+
+All of these are implemented in `src/domain/` and `src/services/` and covered by tests.
+
+**Levels** (D3):
+- `level = 1 + floor(totalXp / 1000)`; `xpIntoLevel = totalXp mod 1000`.
+- Titles: level 1–4 Explorer, 5–9 Trailblazer, 10+ Pathfinder.
+
+**XP:**
+- XP comes only from `quests.xp_reward` at check-in time, snapshotted into `user_quests.xp_awarded`.
+- **XP for the same quest is awarded at most once per local calendar day.** A later same-day completion is recorded with 0 XP and doesn't count toward stats or badges (D4).
+
+**Deadlines:** when you accept a quest, `dueAt` is set to one of:
+- acceptance time + the quest's `completionWindowHours`, if it has one;
+- otherwise **23:59 in your timezone today**. If you accept in the last minute of the day, it becomes 23:59 tomorrow.
+
+**Expiry:**
+- There is no background job. Overdue active assignments are moved to `expired` at the moment you list your quests, accept one, or check in.
+- Each expiry writes a ledger event and a notification. Expiry and check-in can't both happen.
+- An expired quest can be accepted again.
+
+**Streaks:**
+- A day counts if you completed at least one quest on that **calendar date in your timezone**. The date is stored at completion time, so changing your timezone later doesn't rewrite history.
+- The streak is the run of consecutive counted days ending **today or yesterday**. Yesterday's streak survives until your local midnight tonight. A fully missed day resets it to 0.
+- Only the first completion of a day extends it.
+
+**Offline hours** (D5): the sum of `durationMinutes` of XP-earning completions, floored to whole hours. It is an estimate; the app can't measure real screen-off time.
+
+**Check-in transaction:** check-in is the single place XP, streak inputs, badges and notifications change. Inside one transaction it:
+1. Locks the user row, which serializes that user's check-ins.
+2. Locks the assignment and validates its state.
+3. Completes it and snapshots the XP.
+4. Appends the ledger event.
+5. Adds a notification.
+6. Records a level-up if one happened.
+7. Evaluates every locked badge.
+
+It either fully commits or changes nothing. The ledger's unique index is a second guard against double awards.
+
+**Badges:** criteria are data (`criteria_type`, `threshold`, `criteria_param`). Counts use XP-earning completions only. "Early Bird" means a check-in before 07:00 local; "Star Gazer" means 3 check-ins at or after 20:00 local. Both use your current timezone.
+
+**Check-in verification:** honour system. There is no location check or geofence (a known limitation).
+
+---
+
+## Security, privacy and retention
+
+**Passwords:** argon2id (19 MiB, t=2, p=1). Passwords are never logged, returned or stored in reversible form.
+
+**Tokens:**
+- Access tokens are EdDSA (Ed25519) JWTs with `typ: at+jwt`, `iss`, `aud`, `sub` and a 15-minute expiry. The server also checks that the account still exists and is active on every request.
+- Refresh tokens are 256-bit random values. Only their SHA-256 hash is stored. They rotate on every use, and reuse revokes the whole family. Logout revokes the device's family.
+- Asymmetric signing means another service could verify tokens using only the public key.
+- **Key rotation:** deploy a new `JWT_PRIVATE_KEY`. Existing access tokens then fail within ≤ 15 minutes and clients refresh. Refresh tokens are unaffected because they aren't JWTs.
+
+**Authorization:**
+- Every `/me/*` query is filtered by the token's user ID.
+- Another user's IDs return 404, so their existence isn't revealed.
+- Tested in `lifecycle.test.ts` and `auth.test.ts`.
+
+**Abuse limits:**
+- A per-IP limit applies to register, login, refresh and account deletion.
+- A per-email login throttle applies after 10 failures in 15 minutes.
+- Both are in-memory, so they're only correct for a **single API instance**. Use a shared store such as Redis if you scale out.
+
+**Input handling:**
+- JSON-schema validation runs on every route, with a 16 KB body limit.
+- Only parameterized SQL is used (Kysely), and `LIKE` wildcards are escaped.
+- No CORS headers are sent, since there are no browser clients.
+
+**Logging:** structured pino logs with a request ID. `authorization`, cookies, passwords, tokens and emails are redacted. 500-error details are kept server-side only.
+
+**Data collected:**
+- email, first and last name, timezone, password hash;
+- quest activity and notifications.
+
+**Not collected:**
+- **the birthday entered on the Android sign-up screen**, which is checked on the device and never sent (D6);
+- location;
+- device identifiers.
+
+**Retention and deletion:**
+- `DELETE /me` hard-deletes the account and all owned rows immediately.
+- Revoked and expired refresh-token rows stay until the account is deleted. A periodic purge (`DELETE FROM refresh_tokens WHERE expires_at < now() - interval '7 days'`) is recommended in production.
+- Backups follow your hosting provider's retention.
+
+---
+
+## Production checklist
+
+Nothing is deployed by this repository. To run it in production you need to provide:
+
+- [ ] A managed PostgreSQL (14+; developed against 17) with automated backups. Set `DATABASE_URL` with TLS (`?sslmode=require`).
+- [ ] A **new** Ed25519 key in a secret manager: `JWT_PRIVATE_KEY`. Never reuse the dev key. Set `JWT_ISSUER` and `JWT_AUDIENCE`.
+- [ ] `NODE_ENV=production`, `LOG_LEVEL=info`, and `TRUST_PROXY=true` only behind your proxy.
+- [ ] HTTPS termination (platform load balancer or reverse proxy). Do not expose plain HTTP.
+- [ ] Build and run: `npm ci && npm run build`. Then `node dist/src/db/migrate-cli.js` (after a backup), then `node dist/src/server.js`.
+- [ ] Health checks: liveness `GET /health/live`, readiness `GET /health/ready`.
+- [ ] **Do not** run the seed against production. Load the real quest catalog through a reviewed migration or admin process.
+- [ ] Set the Android release `touchgrass.apiBaseUrl` to the HTTPS URL (see the root README).
+- [ ] Single instance, or move rate limiting to a shared store before scaling out.

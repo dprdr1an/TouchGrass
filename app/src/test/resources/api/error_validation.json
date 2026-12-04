@@ -1,0 +1,13 @@
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Some fields are invalid.",
+    "details": [
+      {
+        "message": "must match format \"email\"",
+        "field": "email"
+      }
+    ]
+  },
+  "requestId": "aef62636-6e4d-41dc-980a-91da9c2a52aa"
+}

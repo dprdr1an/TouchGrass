@@ -13,16 +13,19 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.touchgrass.app.R;
 import com.touchgrass.app.model.Achievement;
+import com.touchgrass.app.util.Icons;
 
 import java.util.List;
 
 /** Badge grid on the Achievements screen. Also used to bind single tiles on Profile. */
 public class AchievementAdapter extends RecyclerView.Adapter<AchievementAdapter.Holder> {
 
-    private final List<Achievement> items;
+    private final List<Achievement> items = new java.util.ArrayList<>();
 
-    public AchievementAdapter(List<Achievement> items) {
-        this.items = items;
+    public void setItems(List<Achievement> list) {
+        items.clear();
+        items.addAll(list);
+        notifyDataSetChanged();
     }
 
     @NonNull
@@ -50,7 +53,7 @@ public class AchievementAdapter extends RecyclerView.Adapter<AchievementAdapter.
         TextView name = v.findViewById(R.id.tv_name);
         TextView desc = v.findViewById(R.id.tv_desc);
 
-        icon.setImageResource(a.getIconRes());
+        icon.setImageResource(Icons.achievement(a.getIconKey()));
         name.setText(a.getName());
         desc.setText(a.getDescription());
         desc.setVisibility(showDescription ? View.VISIBLE : View.GONE);

@@ -179,10 +179,28 @@
                 android:inputType="textPassword" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/tv_form_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:fontFamily="@font/dmsans_medium"
+            android:textColor="@color/error"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/btn_submit"
             style="@style/TG.PrimaryButton"
             android:layout_marginTop="20dp">
+
+            <ProgressBar
+                android:id="@+id/submit_progress"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginEnd="10dp"
+                android:indeterminateTint="@color/white"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tv_submit"
