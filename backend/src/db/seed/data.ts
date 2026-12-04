@@ -23,9 +23,21 @@ export interface SeedQuest {
   description: string;
   steps: string[];
   tip: string;
-  imageKey?: string;
+  /**
+   * Provider-neutral art key (one of QUEST_IMAGE_KEYS). The Android app maps it to a bundled
+   * illustration; unknown keys fall back to a neutral default. Never a platform resource ID.
+   */
+  imageKey: QuestImageKey;
   featuredRank?: number;
 }
+
+/** Every quest illustration the apps bundle. Keep in sync with Android's util/Icons.questPhoto. */
+export const QUEST_IMAGE_KEYS = [
+  'golden_hour', 'park_loop', 'picnic', 'sketch_park', 'call_someone', 'tree_spotting', 'bird_watch',
+  'bike_brunch', 'hilltop_hike', 'plant_something', 'no_phone_coffee', 'farmers_market', 'sunrise_stretch',
+  'trail_run', 'frisbee', 'cloud_watch', 'stargazing',
+] as const;
+export type QuestImageKey = (typeof QUEST_IMAGE_KEYS)[number];
 
 export const SEED_QUESTS: SeedQuest[] = [
   {
@@ -35,6 +47,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Trade blue light for golden light. Take an easy walk while the sky puts on its best show.',
     steps: ['Head to Riverside Park before sunset.', 'Walk the river loop for at least 30 minutes.', 'Check in when you finish your walk.'],
     tip: 'Bring water and invite a friend for bonus good vibes.',
+    imageKey: 'golden_hour',
   },
   {
     slug: 'park-loop-challenge', title: 'Park Loop Challenge', category: 'Outdoors', difficulty: 'Medium',
@@ -43,6 +56,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Lace up and finish one full lap of the park loop. No scrolling, only scenery.',
     steps: ['Start at the main park gate.', 'Complete one full lap of the loop trail.', 'Check in at the finish before sunset.'],
     tip: 'Keep your phone in your pocket and count the dogs you pass instead.',
+    imageKey: 'park_loop',
   },
   {
     slug: 'picnic-with-friends', title: 'Picnic With Friends', category: 'Social', difficulty: 'Easy',
@@ -51,6 +65,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Pack some snacks, grab a blanket and catch up with your people, face to face.',
     steps: ['Invite at least one friend.', 'Set up your picnic somewhere green.', 'Check in together at the park.'],
     tip: 'Everyone brings one snack. Nobody brings their phone to the blanket.',
+    imageKey: 'picnic',
   },
   {
     slug: 'sketch-in-the-park', title: 'Sketch in the Park', category: 'Creative', difficulty: 'Easy',
@@ -59,6 +74,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Grab a pencil and draw what you see. Skill level: irrelevant. Vibes: immaculate.',
     steps: ['Bring a notebook and something to draw with.', 'Pick one spot and sketch it for 30 minutes.', 'Check in when your masterpiece is done.'],
     tip: 'Try drawing the same tree twice: once fast, once slow.',
+    imageKey: 'sketch_park',
   },
   {
     slug: 'call-someone-you-miss', title: 'Call Someone You Miss', category: 'Social', difficulty: 'Easy',
@@ -66,6 +82,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Step outside, find a nice spot, and call someone you haven’t talked to in a while.',
     steps: ['Walk to a bench or quiet spot outside.', 'Call (not text!) someone you miss.', 'Check in after you hang up.'],
     tip: 'Ask them about something you used to do together.',
+    imageKey: 'call_someone',
   },
   {
     slug: 'tree-spotting', title: 'Tree Spotting', category: 'Outdoors', difficulty: 'Easy',
@@ -74,6 +91,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'How many kinds of trees live near you? Go find out and meet at least five.',
     steps: ['Head to the Botanical Garden.', 'Find five different kinds of trees.', 'Check in at the garden’s main lawn.'],
     tip: 'Look at the leaves and the bark. They’re the easiest clues.',
+    imageKey: 'tree_spotting',
   },
   {
     slug: 'bird-watching', title: 'Bird Watching', category: 'Outdoors', difficulty: 'Easy',
@@ -82,6 +100,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Slow down, look up and listen. Spot three different birds along the lake.',
     steps: ['Walk to the Lakeside Path in the morning.', 'Spot and note three different birds.', 'Check in at the lake viewpoint.'],
     tip: 'Birds are most active right after sunrise.',
+    imageKey: 'bird_watch',
   },
   {
     slug: 'bike-to-brunch', title: 'Bike to Brunch', category: 'Outdoors', difficulty: 'Medium',
@@ -90,6 +109,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Earn your pancakes. Ride the harbor path to brunch with a friend.',
     steps: ['Meet your friend at the start of the bike path.', 'Ride the harbor path to your brunch spot.', 'Check in when you arrive.'],
     tip: 'Wear a helmet and pick a place with outdoor seating.',
+    imageKey: 'bike_brunch',
   },
   {
     slug: 'hilltop-hike', title: 'Hilltop Hike', category: 'Outdoors', difficulty: 'Hard',
@@ -98,6 +118,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'A proper climb with a proper view. Reach the top and soak it in.',
     steps: ['Start at the Eagle Hill trailhead.', 'Hike all the way to the summit marker.', 'Check in at the top and enjoy the view.'],
     tip: 'Pack a snack and at least one liter of water.',
+    imageKey: 'hilltop_hike',
   },
   {
     slug: 'plant-something', title: 'Plant Something', category: 'Outdoors', difficulty: 'Easy',
@@ -106,6 +127,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Grow something of your own: a herb, a flower or a tiny succulent.',
     steps: ['Get a pot, soil and seeds or a small plant.', 'Plant it and give it some water.', 'Check in with your new leafy friend.'],
     tip: 'Basil and mint are almost impossible to mess up.',
+    imageKey: 'plant_something',
   },
   {
     slug: 'no-phone-coffee', title: 'No-Phone Coffee', category: 'Food', difficulty: 'Easy',
@@ -113,6 +135,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Order a coffee and enjoy it with zero screens. Just you, your drink and the world.',
     steps: ['Walk to a nearby café.', 'Leave your phone face-down in your bag.', 'Check in when your cup is empty.'],
     tip: 'People-watching counts as an activity.',
+    imageKey: 'no_phone_coffee',
   },
   {
     slug: 'farmers-market-haul', title: 'Farmers Market Haul', category: 'Food', difficulty: 'Medium',
@@ -121,6 +144,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Meet the people who grow your food and bring home something fresh.',
     steps: ['Visit the Saturday Market.', 'Buy one fruit or vegetable you’ve never tried.', 'Check in at the market entrance.'],
     tip: 'Go early: the best stuff sells out fast.',
+    imageKey: 'farmers_market',
   },
   {
     slug: 'sunrise-stretch', title: 'Sunrise Stretch', category: 'Fitness', difficulty: 'Easy',
@@ -129,6 +153,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Wake up with the sun and stretch it out in the fresh morning air.',
     steps: ['Head outside early in the morning.', 'Do a 15-minute stretch routine.', 'Check in as the sun comes up.'],
     tip: 'Bring a towel or mat if the grass is wet.',
+    imageKey: 'sunrise_stretch',
   },
   {
     slug: 'trail-run-5k', title: 'Trail Run 5K', category: 'Fitness', difficulty: 'Hard',
@@ -137,6 +162,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Swap the treadmill for dirt, roots and fresh air. Run (or jog) a full 5K.',
     steps: ['Warm up at the Ridge Trail entrance.', 'Run the 5K loop at your own pace.', 'Check in at the finish post.'],
     tip: 'Start slower than you think. Hills are sneaky.',
+    imageKey: 'trail_run',
   },
   {
     slug: 'frisbee-in-the-park', title: 'Frisbee in the Park', category: 'Social', difficulty: 'Medium',
@@ -145,6 +171,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Round up a crew and toss a frisbee until someone makes an epic catch.',
     steps: ['Invite two or more friends.', 'Play for at least 45 minutes.', 'Check in together before you leave.'],
     tip: 'No frisbee? A ball works too.',
+    imageKey: 'frisbee',
   },
   {
     slug: 'cloud-watching', title: 'Cloud Watching', category: 'Relax', difficulty: 'Easy',
@@ -152,6 +179,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Lie on the grass and find shapes in the clouds. Literally touch grass.',
     steps: ['Find an open, grassy spot.', 'Lie back and watch the sky for 15 minutes.', 'Check in and name your best cloud.'],
     tip: 'A dragon-shaped cloud is worth bragging about.',
+    imageKey: 'cloud_watch',
   },
   {
     slug: 'stargazing-session', title: 'Stargazing Session', category: 'Relax', difficulty: 'Easy',
@@ -160,6 +188,7 @@ export const SEED_QUESTS: SeedQuest[] = [
     description: 'Leave the city lights behind for a bit and count the stars instead.',
     steps: ['Go to Lookout Point after dark.', 'Let your eyes adjust for 10 minutes.', 'Check in and spot at least one constellation.'],
     tip: 'Bring a blanket. It gets chilly at night.',
+    imageKey: 'stargazing',
   },
 ];
 

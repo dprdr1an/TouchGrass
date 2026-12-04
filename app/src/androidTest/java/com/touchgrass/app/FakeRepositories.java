@@ -14,6 +14,7 @@ import com.touchgrass.app.model.OutdoorSession;
 import com.touchgrass.app.model.Page;
 import com.touchgrass.app.model.Place;
 import com.touchgrass.app.model.PlacesResult;
+import com.touchgrass.app.model.PlacesStatus;
 import com.touchgrass.app.model.Quest;
 import com.touchgrass.app.model.QuestDetail;
 import com.touchgrass.app.model.UserProfile;
@@ -215,14 +216,27 @@ public final class FakeRepositories {
     }
 
     public static final class Places implements PlacesRepository {
+        public boolean enabled = true;
+        /** Server has a provider selected but no usable key (status reason "misconfigured"). */
+        public boolean misconfigured;
+        /** Searches succeed with no results. */
+        public boolean empty;
+        public ApiException statusFailure;
         public ApiException failure;
         public int nearbyCalls;
         public int searchCalls;
 
         private PlacesResult result() throws ApiException {
             if (failure != null) throw failure;
+            if (empty) return new PlacesResult("Google Maps", Collections.<Place>emptyList());
             return new PlacesResult("Google Maps",
                     Collections.singletonList(new Place("p1", "Sample Park (test)", "1 Example Rd", 14.6, 121.0, null)));
+        }
+
+        @Override public PlacesStatus status() throws ApiException {
+            if (statusFailure != null) throw statusFailure;
+            if (misconfigured) return new PlacesStatus(false, "", PlacesStatus.REASON_MISCONFIGURED);
+            return new PlacesStatus(enabled, enabled ? "Google Maps" : "");
         }
 
         @Override public PlacesResult nearby(double lat, double lng, int radius) throws ApiException {

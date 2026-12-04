@@ -12,6 +12,7 @@ export type ErrorCode =
   | 'CHALLENGE_ENDED'
   | 'CHALLENGE_UNAVAILABLE'
   | 'PLACES_DISABLED'
+  | 'PLACES_MISCONFIGURED'
   | 'PLACES_UPSTREAM_ERROR'
   | 'CONFLICT'
   | 'PAYLOAD_TOO_LARGE'
@@ -52,6 +53,8 @@ export const Errors = {
   challengeUnavailable: () => new AppError(409, 'CHALLENGE_UNAVAILABLE', 'This challenge is no longer available.'),
   placesDisabled: () =>
     new AppError(503, 'PLACES_DISABLED', 'Nearby place search is not set up on this server.'),
+  placesMisconfigured: () =>
+    new AppError(503, 'PLACES_MISCONFIGURED', "Nearby place search isn't available right now because this server's places setup needs attention."),
   placesUpstream: () =>
     new AppError(502, 'PLACES_UPSTREAM_ERROR', "The places service didn't respond. Please try again."),
 };

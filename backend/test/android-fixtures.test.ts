@@ -32,6 +32,8 @@ describe('Android API fixtures', () => {
     // Places use a fake provider: fixtures must never contain real provider data.
     const fakePlaces = {
       name: 'fake',
+      enabled: true,
+      unavailableReason: null,
       attribution: 'Google Maps',
       nearby: async () => [{ id: 'fixture-place-1', name: 'Sample Park (fixture)', address: '1 Example Rd', lat: 14.6, lng: 121.0, types: ['park'], mapsUrl: null }],
       search: async () => [],
@@ -46,6 +48,8 @@ describe('Android API fixtures', () => {
     const questId = await questIdBySlug(t.app, 'golden-hour-walk');
 
     captured['quests_list'] = (await inject('GET', '/api/v1/quests?category=Outdoors&pageSize=3', undefined, headers)).json();
+
+    captured['quests_all'] = (await inject('GET', '/api/v1/quests?pageSize=50', undefined, headers)).json();
     const accepted = await inject('POST', '/api/v1/me/quests', { questId }, headers);
     captured['me_quests_accept'] = accepted.json();
     captured['quest_detail'] = (await inject('GET', `/api/v1/quests/${questId}`, undefined, headers)).json();
@@ -71,6 +75,7 @@ describe('Android API fixtures', () => {
     captured['challenges_active'] = (await inject('GET', '/api/v1/challenges?status=active', undefined, headers)).json();
     captured['me_challenges'] = (await inject('GET', '/api/v1/me/challenges', undefined, headers)).json();
     captured['places_nearby'] = (await inject('GET', '/api/v1/places/nearby?lat=14.6&lng=121', undefined, headers)).json();
+    captured['places_status'] = (await inject('GET', '/api/v1/places/status', undefined, headers)).json();
     captured['error_validation'] = (await inject('POST', '/api/v1/auth/register', { firstName: 'A', email: 'nope', password: 'short', timezone: 'UTC' })).json();
     captured['error_unauthorized'] = (await inject('GET', '/api/v1/me')).json();
   });

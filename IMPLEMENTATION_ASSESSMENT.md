@@ -318,3 +318,35 @@ Nothing has been deployed or published.
 **Owner must run:** `./gradlew assembleDebug lintDebug testDebugUnitTest connectedDebugAndroidTest`. Gradle, aapt2 and lint were not run in this environment. The previous version built in Android Studio on the owner's machine; this one adds the `play-services-maps` download.
 
 **Open question:** keep, relabel or replace the Profile "Offline" stat (D5)? It is quest-duration based, which the new brief disallows for outdoor time. It was left unchanged and flagged in the README.
+
+## 12. Nearby Places fix and quest images (2026-12-04)
+
+**What I found:**
+- The stack is unchanged: Java/XML Android, and Node/TypeScript + Fastify + PostgreSQL.
+- There is no Git repository in the project folder, so there's no Git status to preserve. Only the owner's `.env`, `local.properties`, `.pgdata` and IDE files were left alone.
+- The owner's `backend/.env` selects `PLACES_PROVIDER=google`, but `GOOGLE_PLACES_API_KEY` holds a short placeholder, not a Google key. The value was never printed or copied into the repo.
+- Before this change, the app showed "not set up" or a generic error. It also asked for location first.
+
+**Nearby Places changes:**
+- **`GET /places/status`:**
+  - Returns `{ enabled, provider, attribution, reason }` and never calls the provider.
+  - A missing or placeholder key (not 39 characters starting with `AIza`) now yields a misconfigured provider: status `reason: "misconfigured"`, searches return 503 `PLACES_MISCONFIGURED`, and no request goes to Google.
+  - When Google answers 400/401/403, that also maps to `PLACES_MISCONFIGURED`; other failures map to 502.
+- **The app checks status first:**
+  - When search is unavailable, it hides "Use my location" (no pointless permission prompt).
+  - It never tells the user to change app settings for a server problem, and offers "Search in my maps app" instead.
+  - Disabled, misconfigured, upstream failure, rate limit, offline, permission denied, no location fix and no results each have their own message.
+- **Kept as before:** fake providers in tests, the per-user rate limit, the minimal field mask, `no-store`, coordinates left out of logs, and the honour-system check-ins.
+
+**Quest images:**
+- There are 17 original illustrations plus a fallback, drawn from code in `tools/quest-art` (no image-generation model, stock photo or remote URL).
+- They are 960×540 WebP, about 190 KB in total, in `res/drawable-nodpi`.
+- Every seed quest has its own `imageKey`, listed in `QUEST_IMAGE_KEYS`; the seed now always sets it. The Android `Icons.questPhoto` maps each key, and unknown keys fall back to `quest_default`.
+- There is no migration: the `image_key` column already existed. Re-running the seed updates existing databases.
+
+**Verification:**
+- Backend `npm run check`: **164/164 tests**, plus typecheck and lint, with OpenAPI regenerated and fixtures re-exported.
+- Android main, unit-test and instrumented-test sources compile against `android.jar` and stand-ins.
+- **66/66** JVM unit tests pass.
+- The 20 instrumented tests were not run (they need an emulator).
+- Gradle, aapt2 and lint were not run here.

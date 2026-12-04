@@ -8,6 +8,7 @@ import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
+import static androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.junit.Assert.assertEquals;
 
@@ -15,6 +16,7 @@ import android.content.Context;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
+import androidx.test.espresso.matcher.ViewMatchers.Visibility;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.touchgrass.app.AppContainer;
@@ -142,11 +144,64 @@ public class FeatureScreensTest {
     }
 
     @Test
-    public void places_serverWithoutProviderSaysNotSetUp() {
-        places.failure = FakeRepositories.error(503, "PLACES_DISABLED", "Place search is not configured on this server.");
+    public void places_disabledServerSaysSoUpFrontAndNeverAsksForLocation() {
+        places.enabled = false;
+        ActivityScenario.launch(NearbyPlacesActivity.class);
+        onView(withId(R.id.state_message)).check(matches(withText(R.string.places_disabled)));
+        onView(withId(R.id.state_action)).check(matches(withText(R.string.places_search_in_maps)));
+        onView(withId(R.id.btn_use_location)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+        assertEquals(0, places.searchCalls);
+        assertEquals(0, places.nearbyCalls);
+    }
+
+    @Test
+    public void places_placeholderServerKeySaysSetupNeedsAttentionUpFront() {
+        places.misconfigured = true;
+        ActivityScenario.launch(NearbyPlacesActivity.class);
+        onView(withId(R.id.state_message)).check(matches(withText(R.string.places_misconfigured)));
+        onView(withId(R.id.btn_use_location)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+        assertEquals(0, places.searchCalls);
+        assertEquals(0, places.nearbyCalls);
+    }
+
+    @Test
+    public void places_rejectedServerKeyIsNotBlamedOnTheUser() {
+        places.failure = FakeRepositories.error(503, "PLACES_MISCONFIGURED", "setup needs attention");
         ActivityScenario.launch(NearbyPlacesActivity.class);
         onView(withId(R.id.et_place_search)).perform(replaceText("park"), closeSoftKeyboard());
         onView(withId(R.id.btn_place_search)).perform(click());
-        onView(withId(R.id.state_message)).check(matches(withText(R.string.places_disabled)));
+        onView(withId(R.id.state_message)).check(matches(withText(R.string.places_misconfigured)));
+        onView(withId(R.id.btn_use_location)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+    }
+
+    @Test
+    public void places_upstreamFailureOffersRetry() {
+        places.failure = FakeRepositories.error(502, "PLACES_UPSTREAM_ERROR", "no response");
+        ActivityScenario.launch(NearbyPlacesActivity.class);
+        onView(withId(R.id.et_place_search)).perform(replaceText("park"), closeSoftKeyboard());
+        onView(withId(R.id.btn_place_search)).perform(click());
+        onView(withId(R.id.state_message)).check(matches(withText(R.string.places_upstream)));
+        places.failure = null;
+        onView(withId(R.id.state_action)).perform(click());
+        onView(withText("Sample Park (test)")).check(matches(isDisplayed()));
+        assertEquals(2, places.searchCalls);
+    }
+
+    @Test
+    public void places_rateLimitHasItsOwnMessage() {
+        places.failure = FakeRepositories.error(429, "RATE_LIMITED", "slow down");
+        ActivityScenario.launch(NearbyPlacesActivity.class);
+        onView(withId(R.id.et_place_search)).perform(replaceText("park"), closeSoftKeyboard());
+        onView(withId(R.id.btn_place_search)).perform(click());
+        onView(withId(R.id.state_message)).check(matches(withText(R.string.places_rate_limited)));
+    }
+
+    @Test
+    public void places_noResultsSaysSo() {
+        places.empty = true;
+        ActivityScenario.launch(NearbyPlacesActivity.class);
+        onView(withId(R.id.et_place_search)).perform(replaceText("zzz"), closeSoftKeyboard());
+        onView(withId(R.id.btn_place_search)).perform(click());
+        onView(withId(R.id.state_message)).check(matches(withText(R.string.places_empty)));
     }
 }

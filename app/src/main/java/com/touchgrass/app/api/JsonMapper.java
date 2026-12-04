@@ -13,6 +13,7 @@ import com.touchgrass.app.model.OutdoorSession;
 import com.touchgrass.app.model.Page;
 import com.touchgrass.app.model.Place;
 import com.touchgrass.app.model.PlacesResult;
+import com.touchgrass.app.model.PlacesStatus;
 import com.touchgrass.app.model.Quest;
 import com.touchgrass.app.model.QuestDetail;
 import com.touchgrass.app.model.UserProfile;
@@ -287,6 +288,16 @@ public final class JsonMapper {
     }
 
     // ----- places -----
+
+    public static PlacesStatus placesStatus(JSONObject root) throws ApiException {
+        return safely(() -> {
+            boolean enabled = root.getBoolean("enabled");
+            // Older servers send no "reason": treat "not enabled" as switched off.
+            String reason = root.isNull("reason") ? null : root.optString("reason", null);
+            if (!enabled && reason == null) reason = PlacesStatus.REASON_DISABLED;
+            return new PlacesStatus(enabled, root.optString("attribution", ""), enabled ? null : reason);
+        });
+    }
 
     public static PlacesResult places(JSONObject root) throws ApiException {
         return safely(() -> {

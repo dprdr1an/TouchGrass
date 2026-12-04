@@ -22,6 +22,15 @@ public final class PlaceLinks {
         return "geo:" + coords + "?q=" + coords + "(" + encode(p.getName()) + ")";
     }
 
+    /**
+     * Opens the user's own maps app on a search (used when this server can't search). Nothing is
+     * sent to Touch Grass; the maps app decides how to use location.
+     */
+    public static String searchUri(String query) {
+        String q = query == null || query.trim().isEmpty() ? "parks near me" : query.trim();
+        return "geo:0,0?q=" + encode(q);
+    }
+
     private static String encode(String s) {
         try {
             return URLEncoder.encode(s == null ? "" : s, "UTF-8").replace("+", "%20");

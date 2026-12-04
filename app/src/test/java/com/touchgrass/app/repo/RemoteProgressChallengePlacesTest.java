@@ -82,6 +82,26 @@ public class RemoteProgressChallengePlacesTest {
     }
 
     @Test
+    public void places_statusAsksTheServer() throws Exception {
+        FakeTransport t = new FakeTransport(r -> FakeTransport.json(200, Fixtures.text("places_status")));
+        assertTrue(new RemotePlacesRepository(api(t)).status().isEnabled());
+        assertEquals(BASE + "api/v1/places/status", t.requests.get(0).url);
+        assertEquals("Bearer access", t.requests.get(0).headers.get("Authorization"));
+    }
+
+    @Test
+    public void places_misconfiguredServerSurfacesItsCode() {
+        FakeTransport t = new FakeTransport(r -> FakeTransport.json(503,
+                "{\"error\":{\"code\":\"PLACES_MISCONFIGURED\",\"message\":\"setup needs attention\"},\"requestId\":\"r1\"}"));
+        try {
+            new RemotePlacesRepository(api(t)).nearby(1, 2, 3000);
+            fail("expected ApiException");
+        } catch (ApiException e) {
+            assertEquals("PLACES_MISCONFIGURED", e.getCode());
+        }
+    }
+
+    @Test
     public void places_disabledServerSurfacesItsCode() {
         FakeTransport t = new FakeTransport(r -> FakeTransport.json(503,
                 "{\"error\":{\"code\":\"PLACES_DISABLED\",\"message\":\"Place search is not configured on this server.\"},\"requestId\":\"r1\"}"));

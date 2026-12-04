@@ -1,18 +1,18 @@
 {
   "user": {
-    "id": "18e8d262-5fa9-4b3b-bf60-0dca3385ef5d",
+    "id": "6623bc50-1b57-4ffc-b709-e0b61708c291",
     "email": "alex@example.com",
     "firstName": "Alex",
     "lastName": null,
     "timezone": "Asia/Manila",
     "avatarUrl": null,
-    "createdAt": "2026-12-04T06:00:26.926Z"
+    "createdAt": "2026-12-04T09:19:23.788Z"
   },
   "tokens": {
     "tokenType": "Bearer",
-    "accessToken": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0K2p3dCJ9.eyJzdWIiOiIxOGU4ZDI2Mi01ZmE5LTRiM2ItYmY2MC0wZGNhMzM4NWVmNWQiLCJpc3MiOiJ0b3VjaGdyYXNzLWFwaS1kZXYiLCJhdWQiOiJ0b3VjaGdyYXNzLWFuZHJvaWQiLCJpYXQiOjE3NzI0MTY4MDAsImV4cCI6MTc3MjQxNzcwMH0.txL0mj4M6nH70sNj53WjSEnwIHE-WdHfs-okzldqMaqxSn3N3dJy8GH6tgBYWqmjJ_yr3bzR3_U805Tz-3gdBg",
+    "accessToken": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0K2p3dCJ9.eyJzdWIiOiI2NjIzYmM1MC0xYjU3LTRmZmMtYjcwOS1lMGI2MTcwOGMyOTEiLCJpc3MiOiJ0b3VjaGdyYXNzLWFwaS1kZXYiLCJhdWQiOiJ0b3VjaGdyYXNzLWFuZHJvaWQiLCJpYXQiOjE3NzI0MTY4MDAsImV4cCI6MTc3MjQxNzcwMH0.YjXPCWSlMbT0XkJTrR2YV6gjJajTY5Xl7ZG-X_IRyvS_FBqKFahiHMWn5ylPi6_wKAMcyOCmhdqkVzkfJu5NAw",
     "accessTokenExpiresAt": "2026-03-02T02:15:00.000Z",
-    "refreshToken": "fy_SLxsbOBs0LTrzA3O0LP5uS0zXnZezMQOqoBFLk_U",
+    "refreshToken": "z-XTvam1qZxjBLwihpou0PKZia9canfSm90-fX3oBMc",
     "refreshTokenExpiresAt": "2026-04-01T02:00:00.000Z"
   }
 }

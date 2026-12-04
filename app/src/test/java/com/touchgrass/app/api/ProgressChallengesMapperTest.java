@@ -55,7 +55,13 @@ public class ProgressChallengesMapperTest {
         ActivityItem session = p.getRecentActivity().get(0);
         assertEquals(ActivityItem.OUTDOOR_SESSION_FINISHED, session.getType());
         assertEquals(Integer.valueOf(10), session.getMinutes());
-        assertEquals("First Step", p.getRecentActivity().get(1).getAchievementName());
+        // Events at the same instant are ordered by id, so look the badge event up by type.
+        ActivityItem badge = null;
+        for (ActivityItem a : p.getRecentActivity()) {
+            if (ActivityItem.ACHIEVEMENT_UNLOCKED.equals(a.getType())) badge = a;
+        }
+        assertNotNull(badge);
+        assertEquals("First Step", badge.getAchievementName());
     }
 
     @Test
@@ -120,6 +126,21 @@ public class ProgressChallengesMapperTest {
         assertEquals("Sample Park (fixture)", r.getItems().get(0).getName());
         assertEquals(14.6, r.getItems().get(0).getLat(), 1e-9);
         assertNull(r.getItems().get(0).getMapsUrl());
+    }
+
+    @Test
+    public void placesStatus_mapsEnabledAndAttribution() throws Exception {
+        com.touchgrass.app.model.PlacesStatus s = JsonMapper.placesStatus(Fixtures.json("places_status"));
+        assertTrue(s.isEnabled());
+        assertEquals("Google Maps", s.getAttribution());
+        assertFalse(JsonMapper.placesStatus(new JSONObject("{\"enabled\":false,\"provider\":\"none\",\"attribution\":\"\"}")).isEnabled());
+        com.touchgrass.app.model.PlacesStatus off = JsonMapper.placesStatus(
+                new JSONObject("{\"enabled\":false,\"provider\":\"none\",\"attribution\":\"\",\"reason\":\"disabled\"}"));
+        assertFalse(off.isMisconfigured());
+        com.touchgrass.app.model.PlacesStatus bad = JsonMapper.placesStatus(
+                new JSONObject("{\"enabled\":false,\"provider\":\"google\",\"attribution\":\"\",\"reason\":\"misconfigured\"}"));
+        assertTrue(bad.isMisconfigured());
+        assertFalse(bad.isEnabled());
     }
 
     @Test(expected = ApiException.class)

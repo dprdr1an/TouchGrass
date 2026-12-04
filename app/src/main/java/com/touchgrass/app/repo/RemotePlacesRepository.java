@@ -4,6 +4,7 @@ import com.touchgrass.app.api.ApiClient;
 import com.touchgrass.app.api.ApiException;
 import com.touchgrass.app.api.JsonMapper;
 import com.touchgrass.app.model.PlacesResult;
+import com.touchgrass.app.model.PlacesStatus;
 
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -15,6 +16,11 @@ public final class RemotePlacesRepository implements PlacesRepository {
 
     public RemotePlacesRepository(ApiClient api) {
         this.api = api;
+    }
+
+    @Override
+    public PlacesStatus status() throws ApiException {
+        return JsonMapper.placesStatus(api.get("api/v1/places/status", ApiClient.Auth.REQUIRED));
     }
 
     @Override

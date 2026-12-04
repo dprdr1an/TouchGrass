@@ -3519,13 +3519,87 @@
         }
       }
     },
+    "/api/v1/places/status": {
+      "get": {
+        "summary": "Whether place search is switched on for this server",
+        "tags": [
+          "places"
+        ],
+        "description": "Lets the app show \"not set up\" before asking for location permission. Reflects configuration only; a well-formed key that Google rejects still surfaces as 503 PLACES_MISCONFIGURED on search.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "enabled",
+                    "provider",
+                    "attribution",
+                    "reason"
+                  ],
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "provider": {
+                      "type": "string"
+                    },
+                    "attribution": {
+                      "type": "string",
+                      "description": "Show next to results; empty when disabled"
+                    },
+                    "reason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "disabled"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "misconfigured"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why search is unavailable: disabled = PLACES_PROVIDER=none; misconfigured = provider chosen but no usable server key. Null when enabled."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/places/nearby": {
       "get": {
         "summary": "Outdoor places near a point (parks, trails, campgrounds)",
         "tags": [
           "places"
         ],
-        "description": "503 PLACES_DISABLED when no provider is configured. The location is not stored.",
+        "description": "503 PLACES_DISABLED when no provider is configured, 503 PLACES_MISCONFIGURED when the provider rejects the server key/project. The location is not stored.",
         "parameters": [
           {
             "schema": {

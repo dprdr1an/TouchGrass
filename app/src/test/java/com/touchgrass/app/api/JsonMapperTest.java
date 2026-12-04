@@ -70,7 +70,7 @@ public class JsonMapperTest {
         assertEquals(250, q.getXp());
         assertEquals("+250 XP", q.getXpLabel());
         assertEquals("30 min", q.getDurationLabel());
-        assertEquals("hike", q.getImageKey());
+        assertEquals("golden_hour", q.getImageKey());
         assertTrue(q.isFeatured());
         assertFalse(q.isMine());
         assertNull(q.getCompletionWindowHours());

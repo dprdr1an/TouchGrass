@@ -36,13 +36,32 @@ export interface TextQuery {
 export interface PlacesProvider {
   /** "google", "none", ... */
   readonly name: string;
+  /** False when place search can't run on this server (switched off, or no usable key). */
+  readonly enabled: boolean;
+  /** Why it is unavailable: null when enabled. */
+  readonly unavailableReason: PlacesUnavailableReason | null;
   /** Text the client must show next to results (provider attribution requirements). */
   readonly attribution: string;
   nearby(query: NearbyQuery): Promise<Place[]>;
   search(query: TextQuery): Promise<Place[]>;
 }
 
-/** Thrown by providers when the upstream service fails; mapped to 502 by the routes. */
+/** `disabled`: PLACES_PROVIDER=none. `misconfigured`: a provider is selected but its key is missing or a placeholder. */
+export type PlacesUnavailableReason = 'disabled' | 'misconfigured';
+
+/**
+ * Thrown when the provider rejects our credentials or project setup (invalid key, API not
+ * enabled, billing off, key restrictions). Mapped to 503 PLACES_MISCONFIGURED: retrying won't
+ * help, the server owner has to fix the configuration.
+ */
+export class PlacesConfigError extends Error {
+  constructor(public readonly upstreamStatus: number) {
+    super(`Places provider rejected the server's credentials or setup (HTTP ${upstreamStatus})`);
+    this.name = 'PlacesConfigError';
+  }
+}
+
+/** Thrown by providers when the upstream service fails or times out; mapped to 502 by the routes. */
 export class PlacesUpstreamError extends Error {
   constructor(public readonly upstreamStatus: number) {
     super(`Places provider responded with HTTP ${upstreamStatus}`);

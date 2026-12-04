@@ -64,7 +64,7 @@ All configuration comes from environment variables. `.env` is loaded in developm
 | `SEED_ALLOW` | | `false` | The seed command refuses to run unless `true`. It always refuses in production. |
 | `TEST_DATABASE_URL` | | | Tests use this server, which needs CREATE DATABASE rights, instead of a throwaway embedded PostgreSQL |
 | `PLACES_PROVIDER` | | `none` | `none` (nearby search off: `/places/*` answer 503 `PLACES_DISABLED`) or `google` |
-| `GOOGLE_PLACES_API_KEY` | if `google` | | **Server** key for Places API (New). Restrict it to your server IPs and to Places API (New). Never the Android key. |
+| `GOOGLE_PLACES_API_KEY` | if `google` | | **Server** key for Places API (New). Restrict it to your server IPs and to Places API (New). Never the Android key. A placeholder value is detected: search reports "misconfigured" and Google is never called. |
 | `PLACES_INCLUDED_TYPES` | | `park,hiking_area,national_park,campground` | Place types for "nearby" |
 | `PLACES_RATE_LIMIT_PER_MINUTE` | | `30` | Per-user limit on `/places/*` (protects the paid quota) |
 
@@ -77,7 +77,7 @@ The server **refuses to start** if configuration is missing or invalid and print
 - **Migrations** live in `src/db/migrations/` and are registered in `src/db/migrator.ts`. They are applied in order by `npm run db:migrate` (in production: `node dist/src/db/migrate-cli.js`). History is kept in the `kysely_migration` table.
 - They are **forward-only**: there are no down migrations. To change the schema, add a new migration with the next number. Never edit one that has been applied anywhere. To undo a production migration, restore the backup taken right before it. **Back up before every production migration.**
 - The schema is reproducible from an empty database. The test suite checks this on every run.
-- **Seed** (`npm run db:seed`, needs `SEED_ALLOW=true`, refused in production): upserts the 17 demo quests and 9 badges by slug, so IDs stay stable and re-running is safe. It also upserts 4 community-challenge **definitions** (dates are set relative to the first seed run and never moved on re-runs). It creates **no users, no passwords, no memberships and no participation counts**. Place names, distances and availability text are demo data, marked "(demo)" where they look like real places.
+- **Seed** (`npm run db:seed`, needs `SEED_ALLOW=true`, refused in production): upserts the 17 demo quests (each with its own provider-neutral `imageKey`, see `QUEST_IMAGE_KEYS`) and 9 badges by slug, so IDs stay stable and re-running is safe. It also upserts 4 community-challenge **definitions** (dates are set relative to the first seed run and never moved on re-runs). It creates **no users, no passwords, no memberships and no participation counts**. Place names, distances and availability text are demo data, marked "(demo)" where they look like real places.
 
 Schema summary (all timestamps `timestamptz` in UTC):
 
@@ -165,6 +165,7 @@ Base path `/api/v1`. JSON in and out. Request bodies are limited to 16 KB, and u
 | `PLACES_UPSTREAM_ERROR` | 502 | The places provider failed or timed out (8 s) |
 | `SERVICE_UNAVAILABLE` | 503 | Readiness check: database unreachable |
 | `PLACES_DISABLED` | 503 | No places provider is configured (`PLACES_PROVIDER=none`) |
+| `PLACES_MISCONFIGURED` | 503 | A provider is selected but its server key is missing, a placeholder, or rejected by the provider (bad key, API not enabled, billing off, IP restriction) |
 | `INTERNAL` | 500 | Unexpected error. Details are only in the server log, under the request ID. |
 
 **Pagination:** list endpoints take `page` (≥ 1, default 1) and `pageSize` (1–50, default 20), and return `{ items, page, pageSize, total }`. `total` is computed by the server for the current filters.
@@ -330,10 +331,11 @@ Only challenge **definitions** are seeded. Participant counts and progress come 
 
 | Endpoint | Behaviour |
 |---|---|
+| `GET /places/status` | `{ enabled, provider, attribution, reason }`. `reason` is `null`, `"disabled"` or `"misconfigured"`. It makes no provider call, so the app can say "not set up" before asking for location. |
 | `GET /places/nearby?lat&lng[&radius=100..20000, default 3000]` | Outdoor places near a point |
 | `GET /places/search?q=(2–100 chars)[&lat&lng]` | Text search, optionally biased to a point |
 
-Both need a bearer token, are rate-limited per user, and return `{ provider, attribution, items: [{ id, name, address, lat, lng, types, mapsUrl }] }` with `cache-control: no-store`. With `PLACES_PROVIDER=none` they answer **503 `PLACES_DISABLED`**. See [../docs/MAPS_AND_PLACES.md](../docs/MAPS_AND_PLACES.md) for the provider comparison and key setup.
+Both need a bearer token, are rate-limited per user, and return `{ provider, attribution, items: [{ id, name, address, lat, lng, types, mapsUrl }] }` with `cache-control: no-store`. With `PLACES_PROVIDER=none` they answer **503 `PLACES_DISABLED`**. With `google` but no usable key (empty, or not a 39-character `AIza…` key), they answer **503 `PLACES_MISCONFIGURED`** without calling Google. See [../docs/MAPS_AND_PLACES.md](../docs/MAPS_AND_PLACES.md) for the provider comparison and key setup.
 
 ---
 

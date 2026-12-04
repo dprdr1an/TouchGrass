@@ -1,5 +1,5 @@
 {
-  "id": "a68a5017-c45d-4a0a-8bc5-9274db8459a4",
+  "id": "43cf3929-ddf3-438d-aad0-bffe18f72d9a",
   "status": "active",
   "acceptedAt": "2026-03-02T02:00:00.000Z",
   "dueAt": "2026-03-02T15:59:00.000Z",
@@ -7,7 +7,7 @@
   "expiredAt": null,
   "xpAwarded": null,
   "quest": {
-    "id": "0443be96-f895-4241-ae8e-2f62800a5591",
+    "id": "ff2220bb-d5e6-441c-8fab-60ba30975b2e",
     "slug": "golden-hour-walk",
     "title": "Golden Hour Walk",
     "description": "Trade blue light for golden light. Take an easy walk while the sky puts on its best show.",
@@ -22,7 +22,7 @@
     "availabilityLabel": "Best around sunset",
     "completionWindowHours": null,
     "tip": "Bring water and invite a friend for bonus good vibes.",
-    "imageKey": "hike",
+    "imageKey": "golden_hour",
     "featured": true,
     "myStatus": "active"
   }

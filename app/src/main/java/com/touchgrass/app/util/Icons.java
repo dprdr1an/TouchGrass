@@ -7,10 +7,33 @@ public final class Icons {
 
     private Icons() { }
 
-    /** Quest photos are bundled with the app; the API only names them. */
+    /**
+     * Quest illustrations are bundled with the app (res/drawable-nodpi/quest_*.webp); the API only
+     * sends a provider-neutral key. Keep in sync with QUEST_IMAGE_KEYS in the backend seed.
+     * Unknown or missing keys get a neutral outdoor scene in the same style.
+     */
     public static int questPhoto(String imageKey) {
-        // Only one photo ships today; new keys can be added here without an API change.
-        return R.drawable.photo_hike;
+        if (imageKey == null) return R.drawable.quest_default;
+        switch (imageKey) {
+            case "golden_hour": return R.drawable.quest_golden_hour;
+            case "park_loop": return R.drawable.quest_park_loop;
+            case "picnic": return R.drawable.quest_picnic;
+            case "sketch_park": return R.drawable.quest_sketch_park;
+            case "call_someone": return R.drawable.quest_call_someone;
+            case "tree_spotting": return R.drawable.quest_tree_spotting;
+            case "bird_watch": return R.drawable.quest_bird_watch;
+            case "bike_brunch": return R.drawable.quest_bike_brunch;
+            case "hilltop_hike": return R.drawable.quest_hilltop_hike;
+            case "plant_something": return R.drawable.quest_plant_something;
+            case "no_phone_coffee": return R.drawable.quest_no_phone_coffee;
+            case "farmers_market": return R.drawable.quest_farmers_market;
+            case "sunrise_stretch": return R.drawable.quest_sunrise_stretch;
+            case "trail_run": return R.drawable.quest_trail_run;
+            case "frisbee": return R.drawable.quest_frisbee;
+            case "cloud_watch": return R.drawable.quest_cloud_watch;
+            case "stargazing": return R.drawable.quest_stargazing;
+            default: return R.drawable.quest_default;
+        }
     }
 
     /** Challenge cover art bundled with the app; the API only names it. */

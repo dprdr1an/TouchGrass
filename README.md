@@ -10,7 +10,13 @@ Design decisions and their rationale are in [IMPLEMENTATION_ASSESSMENT.md](IMPLE
 **Progress, Community Challenges and Nearby Places** are reached from new shortcut cards on Home, a link on Profile and a link on Explore. The bottom tabs are unchanged.
 - **Your Progress:** weekly outdoor time vs. goal (ring), a Mon–Sun chart with a text summary, an opt-in **self-reported outdoor timer**, badge progress and your recent journey.
 - **Community Challenges:** Active/Joined tabs, detail, join/leave. Counts and progress come from real records.
-- **Nearby Places:** manual search, plus "Use my location" (asks for approximate location only on tap). It works without any API key: it then says place search isn't set up.
+- **Nearby Places:** manual search, plus "Use my location" (asks for approximate location only on tap).
+  - Without a usable server key it says, up front, that place search isn't set up (or needs attention), and offers to search in the phone's maps app instead.
+  - It never asks for location in that case.
+
+**Quest images:** every seeded quest has its own original illustration, drawn from code in [tools/quest-art](tools/quest-art/README.md).
+- The API sends only a provider-neutral `imageKey` (for example `stargazing`). The app maps it to a bundled WebP, and unknown keys get a neutral fallback.
+- The images appear on Home, Explore, My Quests and quest detail.
 
 ```
 TouchGrass/
@@ -116,7 +122,10 @@ With the API running (fresh seed) and the app on an emulator:
 7. **Errors:** stop the API and switch tabs → "Can't reach Touch Grass" with Try again. Start the API and tap Try again.
 8. **Progress:** Home → **Your Progress** → 0m of 2h goal. Tap **Start outdoor timer**, wait a minute, tap **Stop and log time** → a toast shows the minutes; the ring, chart, text summary and Your journey update.
 9. **Challenges:** Home → **Challenges** → Active lists the running seeded challenges with "0 joined". Open one → **Join challenge** → "1 joined" and Your progress 0 / 5. Joined tab lists it. **Leave challenge** → confirm → back to "0 joined".
-10. **Nearby places (no key):** Explore → **Find parks and trails near you** → search "park" → "Place search is not set up on this server yet". Tap **Use my location** → deny → the card explains, search still works.
+10. **Nearby places (no key):** Explore → **Find parks and trails near you**.
+    - It says right away that nearby search isn't set up on this server (or needs attention, if `.env` has a placeholder key).
+    - **Use my location** is hidden, and **Search in my maps app** opens your maps app.
+    - With a real server key (see [docs/MAPS_AND_PLACES.md](docs/MAPS_AND_PLACES.md#setup-owner)), search "park" → results with "Google Maps" attribution. **Use my location** → deny → a card explains, and search still works.
 11. **Log out:** Profile → Log out → Welcome. Reopening the app shows Welcome (the session was revoked).
 
 ## Known limitations
@@ -126,7 +135,8 @@ With the API running (fresh seed) and the app on an emulator:
 - No push notifications or timed reminders; notifications are created by server events.
 - Lists fetch up to 50 items per request; there is no infinite scroll.
 - Rate limiting is per API instance (fine for one server).
-- Outdoor time is self-reported (honour system, like check-ins). Challenge cover art reuses the two bundled images.
+- Outdoor time is self-reported (honour system, like check-ins). Challenge cover art still reuses the two older bundled images.
+- After updating, re-run the seed (`SEED_ALLOW=true npm run db:seed`) so existing databases get the new quest image keys. Until then, quests show the fallback image.
 - Nearby Places shows the text "Google Maps" as attribution. Before release, swap in Google's logo asset.
 
 ## Open question for the owner

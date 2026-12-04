@@ -1,7 +1,7 @@
 {
   "items": [
     {
-      "id": "0443be96-f895-4241-ae8e-2f62800a5591",
+      "id": "ff2220bb-d5e6-441c-8fab-60ba30975b2e",
       "slug": "golden-hour-walk",
       "title": "Golden Hour Walk",
       "description": "Trade blue light for golden light. Take an easy walk while the sky puts on its best show.",
@@ -16,12 +16,12 @@
       "availabilityLabel": "Best around sunset",
       "completionWindowHours": null,
       "tip": "Bring water and invite a friend for bonus good vibes.",
-      "imageKey": "hike",
+      "imageKey": "golden_hour",
       "featured": true,
       "myStatus": null
     },
     {
-      "id": "c5815fa2-1a98-4484-93e3-c18717eccd51",
+      "id": "c5b1b53c-63ba-47f8-b4b7-17cd16ef3a29",
       "slug": "tree-spotting",
       "title": "Tree Spotting",
       "description": "How many kinds of trees live near you? Go find out and meet at least five.",
@@ -36,12 +36,12 @@
       "availabilityLabel": null,
       "completionWindowHours": 72,
       "tip": "Look at the leaves and the bark. They’re the easiest clues.",
-      "imageKey": "hike",
+      "imageKey": "tree_spotting",
       "featured": true,
       "myStatus": null
     },
     {
-      "id": "193bd5c3-f2a2-41ef-a566-1fe841aedfdc",
+      "id": "c2c211a7-ec5f-44ad-936e-e7c82e736172",
       "slug": "bike-to-brunch",
       "title": "Bike to Brunch",
       "description": "Earn your pancakes. Ride the harbor path to brunch with a friend.",
@@ -56,7 +56,7 @@
       "availabilityLabel": "Weekend mornings",
       "completionWindowHours": 72,
       "tip": "Wear a helmet and pick a place with outdoor seating.",
-      "imageKey": "hike",
+      "imageKey": "bike_brunch",
       "featured": false,
       "myStatus": null
     }

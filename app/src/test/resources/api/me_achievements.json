@@ -1,7 +1,7 @@
 {
   "items": [
     {
-      "id": "79466a8c-d3eb-4b3d-a54a-9563f8a70844",
+      "id": "75681881-eecc-4595-afe0-ba6464e7e849",
       "slug": "first-step",
       "name": "First Step",
       "description": "Complete your first quest",
@@ -10,7 +10,7 @@
       "unlockedAt": "2026-03-02T02:00:00.000Z"
     },
     {
-      "id": "77a23063-1a00-47fd-a08f-e4ebea5c28d5",
+      "id": "562969bb-502c-4c15-9ee0-980e583dec07",
       "slug": "on-fire",
       "name": "On Fire",
       "description": "Keep a 7-day streak",
@@ -19,7 +19,7 @@
       "unlockedAt": null
     },
     {
-      "id": "51cb48ca-402f-4bf2-81e6-4e95e2f9e673",
+      "id": "e0583b22-9ff8-42bd-aa03-289ffd8afb71",
       "slug": "trail-scout",
       "name": "Trail Scout",
       "description": "Finish 10 outdoor quests",
@@ -28,7 +28,7 @@
       "unlockedAt": null
     },
     {
-      "id": "b9a2455a-de6d-4b93-8911-d0aeb25bd9b8",
+      "id": "76b8b98d-1cf3-4caa-bc65-a2a073daeda0",
       "slug": "social-butterfly",
       "name": "Social Butterfly",
       "description": "Do 5 quests with friends",
@@ -37,7 +37,7 @@
       "unlockedAt": null
     },
     {
-      "id": "bc4190b3-9e97-44a5-8d54-c51463fccd61",
+      "id": "eea5869a-cbfe-410d-b680-d6d5ec8cb6bd",
       "slug": "early-bird",
       "name": "Early Bird",
       "description": "Check in before 7 AM",
@@ -46,7 +46,7 @@
       "unlockedAt": null
     },
     {
-      "id": "6e6a0522-7daa-4800-8c21-969c23bb0d20",
+      "id": "6f0a850c-2a50-4c5d-9a35-2d9d4b851a9c",
       "slug": "explorer",
       "name": "Explorer",
       "description": "Complete 15 different quests",
@@ -55,7 +55,7 @@
       "unlockedAt": null
     },
     {
-      "id": "8dfcf154-9ecb-43c3-9f11-b56331c7570f",
+      "id": "8f20f847-d6a6-44d3-8562-41d4f4f49647",
       "slug": "offline-legend",
       "name": "Offline Legend",
       "description": "Spend 100 hours on quests",
@@ -64,7 +64,7 @@
       "unlockedAt": null
     },
     {
-      "id": "934846a3-fe46-46ba-89c0-bdbacc412743",
+      "id": "b1861ef9-8dea-44d1-ab6f-f3ffd2d44657",
       "slug": "star-gazer",
       "name": "Star Gazer",
       "description": "Check in after 8 PM three times",
@@ -73,7 +73,7 @@
       "unlockedAt": null
     },
     {
-      "id": "e93972ee-7aba-4747-81e8-e6b0d339da06",
+      "id": "cb886838-7dec-4797-b15a-21974b94a944",
       "slug": "champion",
       "name": "Champion",
       "description": "Reach Level 10",

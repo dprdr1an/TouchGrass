@@ -30,17 +30,23 @@ The provider sits behind interfaces, so another one can be added without touchin
 
 ## Setup (owner)
 
-Nothing here is required to build or test. Skip it and the app shows a list-only screen that says place search isn't set up.
+Nothing here is required to build or test. Without a real key, the screen says place search isn't set up and offers to open the search in the phone's own maps app instead.
 
-**1. Server key** (enables search):
-1. Create a key in a Google Cloud project with billing enabled.
-2. Restrict it to **Places API (New)** and to your server's IP addresses.
-3. Put it in `backend/.env`, which is git-ignored:
+A **real Google Cloud key and a billing account are owner requirements**. They can't be created or faked from the code.
+
+**1. Server key** (makes search work). In the [Google Cloud console](https://console.cloud.google.com/):
+1. Create or pick a project and **link a billing account** (Places API requires billing; Nearby/Text Search Pro include 5,000 free requests per month each).
+2. Go to **APIs & Services → Library**, and **enable "Places API (New)"**. The legacy "Places API" is a different product.
+3. Go to **APIs & Services → Credentials → Create credentials → API key**, then open the new key and set:
+   - **API restrictions:** Restrict key → **Places API (New)** only.
+   - **Application restrictions:** **IP addresses** → your server's public IP. When the API runs on your laptop, use your current public IP and update it if it changes. Never leave the key unrestricted.
+4. In `backend/.env` (git-ignored), set:
    ```
    PLACES_PROVIDER=google
-   GOOGLE_PLACES_API_KEY=...
+   GOOGLE_PLACES_API_KEY=<the 39-character key starting with AIza>
    ```
-4. Restart the API.
+5. Restart the API: stop `npm run dev` and start it again.
+6. Check it: `GET /api/v1/places/status` (signed in) should return `"enabled": true, "reason": null`.
 
 **2. Android key** (optional; adds the map):
 1. Create a **separate** key.
@@ -48,11 +54,25 @@ Nothing here is required to build or test. Skip it and the app shows a list-only
 3. Also restrict it to **Maps SDK for Android** only.
 4. Add `MAPS_API_KEY=...` to `local.properties` (git-ignored) and rebuild. `BuildConfig.MAPS_ENABLED` becomes true.
 
-Google recommends a separate, restricted key per app and platform ([security guidance](https://developers.google.com/maps/api-security-best-practices)). Never put the server key in the app, and never commit either key.
+Google recommends a separate, restricted key per app and platform ([security guidance](https://developers.google.com/maps/api-security-best-practices)). Never put the server key in the app or in `local.properties`, and never commit either key.
 
 **Before release:**
 - Replace the text "Google Maps" attribution on the list with the official Google Maps logo asset, following Google's attribution guidelines.
 - Publish Terms of Use and a Privacy Policy that cover Google Maps use, as the Places policies require.
+
+### What the app shows, and why
+
+| Situation | Server answer | App shows |
+|---|---|---|
+| `PLACES_PROVIDER=none` (default) | `/places/status` → `reason: "disabled"`; searches → 503 `PLACES_DISABLED` | "Nearby search isn't set up on this server yet". Before asking for location, offers **Search in my maps app**. |
+| `PLACES_PROVIDER=google` but the key is empty or a placeholder (not `AIza…`, 39 characters) | `reason: "misconfigured"`; searches → 503 `PLACES_MISCONFIGURED`. **No request is sent to Google.** The server logs a warning at startup (never the value). | "This server's places setup needs attention. There's nothing to change in the app", plus the maps-app fallback |
+| Google rejects a well-formed key (invalid key, API not enabled, billing off, IP restriction) | Google 400/401/403 → 503 `PLACES_MISCONFIGURED`; the server logs a warning with the HTTP status only | Same as above |
+| Google fails or times out (8 s) | 502 `PLACES_UPSTREAM_ERROR` | "The places service didn't respond", with **Try again** |
+| Too many searches | 429 `RATE_LIMITED` (per user, `PLACES_RATE_LIMIT_PER_MINUTE`) | "Too many searches", with **Try again** |
+| Phone can't reach the API | (no response) | The app's usual offline message, with **Try again** |
+| Location permission denied | (no request sent) | A card explaining it. Manual search keeps working. After "don't ask again", it offers **Open settings**. |
+| Location on but no fix | (no request sent) | "Could not get your location", with **Try again** |
+| Nothing found | 200 with `items: []` | "No places found. Try another search." |
 
 ## Location, consent and retention
 

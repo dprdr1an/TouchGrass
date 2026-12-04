@@ -220,7 +220,11 @@ Try clearing a filter or two.</string>
     <string name="places_intro">Search by name, or tap “Use my location” to see outdoor spots nearby. Quest check-ins are unchanged.</string>
     <string name="places_empty">No places found. Try another search.</string>
     <string name="places_query_short">Type at least 2 characters</string>
-    <string name="places_disabled">Place search is not set up on this server yet. Ask the app owner to configure a places provider.</string>
+    <string name="places_disabled">Nearby search isn’t set up on this Touch Grass server yet, so results can’t load here. You can still search in your maps app.</string>
+    <string name="places_misconfigured">Nearby search isn’t available right now because this server’s places setup needs attention. There’s nothing to change in the app. You can still search in your maps app.</string>
+    <string name="places_upstream">The places service didn’t respond. Try again in a moment.</string>
+    <string name="places_search_in_maps">Search in my maps app</string>
+    <string name="places_search_hint_maps">Search in your maps app…</string>
     <string name="places_rate_limited">Too many searches. Wait a minute and try again.</string>
     <string name="places_location_unavailable">Could not get your location. Check that location is on, or search by name.</string>
     <string name="places_permission_denied">Location permission was not granted. You can still search by name.</string>

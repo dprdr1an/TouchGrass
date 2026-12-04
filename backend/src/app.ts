@@ -18,7 +18,7 @@ import { registerMeFeedRoutes } from './routes/me-feed.js';
 import { registerProgressRoutes } from './routes/progress.js';
 import { registerChallengeRoutes } from './routes/challenges.js';
 import { registerPlacesRoutes } from './routes/places.js';
-import { createPlacesProvider, type PlacesProvider } from './places/index.js';
+import { createPlacesProvider, looksLikeGoogleApiKey, type PlacesProvider } from './places/index.js';
 import { OutdoorService } from './services/outdoor-service.js';
 import { WeeklyProgressService } from './services/weekly-progress-service.js';
 import { ChallengeService } from './services/challenge-service.js';
@@ -173,6 +173,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const outdoor = new OutdoorService(ctx);
   registerProgressRoutes(app, ctx, outdoor, new WeeklyProgressService(ctx, outdoor));
   registerChallengeRoutes(app, ctx, new ChallengeService(ctx));
+  if (!deps.placesProvider && config.places.provider === 'google' && !looksLikeGoogleApiKey(config.places.googleApiKey)) {
+    // Never log the value itself.
+    app.log.warn(
+      'GOOGLE_PLACES_API_KEY does not look like a Google Cloud API key (39 characters starting with "AIza"). ' +
+        'Place search will answer 503 PLACES_MISCONFIGURED until a real server key is set. See docs/MAPS_AND_PLACES.md.',
+    );
+  }
   registerPlacesRoutes(app, ctx, deps.placesProvider ?? createPlacesProvider(config.places));
 
   return app;

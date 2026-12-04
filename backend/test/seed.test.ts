@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_ACHIEVEMENTS, SEED_CHALLENGES, SEED_QUESTS } from '../src/db/seed/data.js';
+import { QUEST_IMAGE_KEYS, SEED_ACHIEVEMENTS, SEED_CHALLENGES, SEED_QUESTS } from '../src/db/seed/data.js';
 import { runSeed, seedGuard } from '../src/db/seed/seed.js';
 import { createTestDatabase, type TestDatabase } from './helpers/db.js';
 
@@ -48,6 +48,18 @@ describe('seed', () => {
       expect(q.steps.length).toBeGreaterThan(0);
       expect(q.xpReward).toBeGreaterThan(0);
     }
+  });
+
+  it('gives every quest its own provider-neutral image key', async () => {
+    const keys = SEED_QUESTS.map((q) => q.imageKey);
+    expect(new Set(keys).size).toBe(SEED_QUESTS.length);
+    for (const k of keys) {
+      expect(QUEST_IMAGE_KEYS).toContain(k);
+      expect(k).toMatch(/^[a-z_]+$/);
+    }
+    expect([...QUEST_IMAGE_KEYS].sort()).toEqual([...keys].sort());
+    const rows = await t.db.selectFrom('quests').select(['slug', 'image_key']).execute();
+    for (const q of SEED_QUESTS) expect(rows.find((r) => r.slug === q.slug)?.image_key).toBe(q.imageKey);
   });
 
   it('refuses production or non-opted-in databases', () => {

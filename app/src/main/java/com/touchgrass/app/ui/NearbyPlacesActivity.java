@@ -33,8 +33,10 @@ import com.touchgrass.app.map.MapRenderers;
 import com.touchgrass.app.map.PlaceMapRenderer;
 import com.touchgrass.app.model.Place;
 import com.touchgrass.app.model.PlacesResult;
+import com.touchgrass.app.model.PlacesStatus;
 import com.touchgrass.app.util.ErrorMessages;
 import com.touchgrass.app.util.PlaceLinks;
+import com.touchgrass.app.util.PlacesErrors;
 
 /**
  * Find parks and trails. A convenience only: it does not change quest check-ins (still honor
@@ -44,7 +46,6 @@ import com.touchgrass.app.util.PlaceLinks;
 public class NearbyPlacesActivity extends AppCompatActivity implements PlaceAdapter.Listener {
 
     static final int REQUEST_LOCATION = 41;
-    static final String LOCATION_UNAVAILABLE = "LOCATION_UNAVAILABLE";
     private static final int RADIUS_METERS = 5000;
     private static final long LOCATION_TIMEOUT_MS = 10_000;
 
@@ -55,6 +56,12 @@ public class NearbyPlacesActivity extends AppCompatActivity implements PlaceAdap
     private PlaceMapRenderer map;
     private Task current;
     private boolean busy;
+    /**
+     * False when this server can't search (provider off or misconfigured). Search then opens the
+     * user's own maps app, and "Use my location" is hidden so we never ask for a permission we
+     * can't use.
+     */
+    private boolean serverSearch = true;
     /** The last fix, for biasing text search. In memory only; gone when the screen closes. */
     private LocationSource.Fix lastFix;
 
@@ -83,10 +90,66 @@ public class NearbyPlacesActivity extends AppCompatActivity implements PlaceAdap
         rv.setLayoutManager(new LinearLayoutManager(this));
         rv.setAdapter(adapter);
         state = new StateView(findViewById(R.id.state_root), rv);
-        state.showEmpty(getString(R.string.places_intro));
 
         map = MapRenderers.create();
         if (map != null) map.attach(findViewById(R.id.fl_map), savedInstanceState);
+        loadStatus();
+    }
+
+    // ----- is place search available on this server? -----
+
+    private void loadStatus() {
+        setBusy(true);
+        state.showLoading();
+        AppContainer c = TouchGrassApp.container(this);
+        current = tasks.add(Tasks.run(c.places::status, new Tasks.Callback<PlacesStatus>() {
+            @Override public void onSuccess(PlacesStatus status) {
+                setBusy(false);
+                if (status.isEnabled()) {
+                    setServerSearch(true);
+                    state.showEmpty(getString(R.string.places_intro));
+                } else {
+                    showServerUnavailable(status.isMisconfigured()
+                            ? PlacesErrors.Kind.MISCONFIGURED : PlacesErrors.Kind.DISABLED);
+                }
+            }
+
+            @Override public void onError(ApiException error) {
+                setBusy(false);
+                if (error.isUnauthorized()) return;
+                if (error.getStatus() == 404) {
+                    // An older server without /places/status: just try searching.
+                    setServerSearch(true);
+                    state.showEmpty(getString(R.string.places_intro));
+                    return;
+                }
+                showFailure(error, NearbyPlacesActivity.this::loadStatus);
+            }
+        }));
+    }
+
+    private void setServerSearch(boolean available) {
+        serverSearch = available;
+        findViewById(R.id.btn_use_location).setVisibility(available ? View.VISIBLE : View.GONE);
+        if (!available) hidePermissionCard();
+        input.setHint(available ? R.string.places_search_hint : R.string.places_search_hint_maps);
+    }
+
+    private void showServerUnavailable(PlacesErrors.Kind kind) {
+        setServerSearch(false);
+        adapter.setItems(java.util.Collections.emptyList());
+        findViewById(R.id.tv_attribution).setVisibility(View.GONE);
+        if (map != null) findViewById(R.id.fl_map).setVisibility(View.GONE);
+        String text = getString(kind == PlacesErrors.Kind.MISCONFIGURED ? R.string.places_misconfigured : R.string.places_disabled);
+        state.showMessage(text, getString(R.string.places_search_in_maps), this::openMapsSearch);
+    }
+
+    private void openMapsSearch() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PlaceLinks.searchUri(input.getText().toString()))));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.places_no_maps_app, Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override protected void onResume() {
@@ -121,6 +184,11 @@ public class NearbyPlacesActivity extends AppCompatActivity implements PlaceAdap
     private void search() {
         if (busy) return;
         String q = input.getText().toString().trim();
+        if (!serverSearch) {
+            hideKeyboard();
+            openMapsSearch();
+            return;
+        }
         if (q.length() < 2) {
             input.setError(getString(R.string.places_query_short));
             return;
@@ -134,7 +202,7 @@ public class NearbyPlacesActivity extends AppCompatActivity implements PlaceAdap
     // ----- "Use my location": permission only on tap, one fix, no tracking -----
 
     private void useMyLocation() {
-        if (busy) return;
+        if (busy || !serverSearch) return;
         AppContainer c = TouchGrassApp.container(this);
         if (c.location.hasPermission()) {
             hidePermissionCard();
@@ -176,7 +244,8 @@ public class NearbyPlacesActivity extends AppCompatActivity implements PlaceAdap
         run(() -> {
             LocationSource.Fix fix = c.location.currentLocation(LOCATION_TIMEOUT_MS);
             if (fix == null) {
-                throw new ApiException(0, LOCATION_UNAVAILABLE, getString(R.string.places_location_unavailable), null, null);
+                throw new ApiException(0, PlacesErrors.LOCATION_UNAVAILABLE,
+                        getString(R.string.places_location_unavailable), null, null);
             }
             lastFix = fix;
             return c.places.nearby(fix.lat, fix.lng, RADIUS_METERS);
@@ -220,17 +289,29 @@ public class NearbyPlacesActivity extends AppCompatActivity implements PlaceAdap
     }
 
     private void showFailure(ApiException error, Runnable retry) {
-        String code = error.getCode();
-        if ("PLACES_DISABLED".equals(code)) {
-            state.showEmpty(getString(R.string.places_disabled));
-        } else if (LOCATION_UNAVAILABLE.equals(code)) {
-            state.showError(getString(R.string.places_location_unavailable), retry);
-        } else if (error.getStatus() == 429) {
-            state.showError(getString(R.string.places_rate_limited), retry);
-        } else {
-            state.showError(ErrorMessages.of(this, error), retry);
+        PlacesErrors.Kind kind = PlacesErrors.kind(error);
+        if (PlacesErrors.serverUnavailable(kind)) {
+            showServerUnavailable(kind);
+            return;
         }
         if (map != null) findViewById(R.id.fl_map).setVisibility(View.GONE);
+        switch (kind) {
+            case LOCATION_UNAVAILABLE:
+                state.showError(getString(R.string.places_location_unavailable), retry);
+                break;
+            case RATE_LIMITED:
+                state.showError(getString(R.string.places_rate_limited), retry);
+                break;
+            case UPSTREAM:
+                state.showError(getString(R.string.places_upstream), retry);
+                break;
+            case NETWORK:
+                state.showError(getString(R.string.error_network), retry);
+                break;
+            default:
+                state.showError(ErrorMessages.of(this, error), retry);
+                break;
+        }
     }
 
     private void setBusy(boolean value) {

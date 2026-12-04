@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loggableUrl } from '../src/app.js';
 import { GooglePlacesProvider } from '../src/places/google.js';
-import { PlacesUpstreamError, type NearbyQuery, type Place, type PlacesProvider, type TextQuery } from '../src/places/provider.js';
+import { createPlacesProvider, looksLikeGoogleApiKey } from '../src/places/index.js';
+import { PlacesConfigError, PlacesUpstreamError, type NearbyQuery, type Place, type PlacesProvider, type TextQuery } from '../src/places/provider.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
 import { registerUser, type Session } from './helpers/users.js';
 
@@ -9,18 +10,24 @@ const PARK: Place = { id: 'ChIJpark', name: 'Riverside Park', address: '1 River 
 
 class FakeProvider implements PlacesProvider {
   readonly name = 'fake';
+  readonly enabled = true;
+  readonly unavailableReason = null;
   readonly attribution = 'Fake Maps';
   nearbyCalls: NearbyQuery[] = [];
   searchCalls: TextQuery[] = [];
-  fail = false;
+  fail: 'upstream' | 'config' | 'empty' | false = false;
+  private result(): Place[] {
+    if (this.fail === 'upstream') throw new PlacesUpstreamError(500);
+    if (this.fail === 'config') throw new PlacesConfigError(403);
+    return this.fail === 'empty' ? [] : [PARK];
+  }
   async nearby(q: NearbyQuery) {
     this.nearbyCalls.push(q);
-    if (this.fail) throw new PlacesUpstreamError(500);
-    return [PARK];
+    return this.result();
   }
   async search(q: TextQuery) {
     this.searchCalls.push(q);
-    return [PARK];
+    return this.result();
   }
 }
 
@@ -38,6 +45,38 @@ describe('places endpoints', () => {
       const res = await t.app.inject({ method: 'GET', url: '/api/v1/places/nearby?lat=14.6&lng=121', headers: s.auth });
       expect(res.statusCode).toBe(503);
       expect(res.json().error.code).toBe('PLACES_DISABLED');
+      const search = await t.app.inject({ method: 'GET', url: '/api/v1/places/search?q=park', headers: s.auth });
+      expect(search.json().error.code).toBe('PLACES_DISABLED');
+    });
+
+    it('reports itself disabled on /places/status (so the app never asks for location)', async () => {
+      const res = await t.app.inject({ method: 'GET', url: '/api/v1/places/status', headers: s.auth });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ enabled: false, provider: 'none', attribution: '', reason: 'disabled' });
+      expect((await t.app.inject({ method: 'GET', url: '/api/v1/places/status' })).statusCode).toBe(401);
+    });
+  });
+
+  describe('with Google selected but a placeholder key', () => {
+    let t: TestApp;
+    let s: Session;
+    beforeAll(async () => {
+      t = await createTestApp({ seed: false, env: { PLACES_PROVIDER: 'google', GOOGLE_PLACES_API_KEY: 'your-key-here' } });
+      s = await registerUser(t.app);
+    });
+    afterAll(async () => t.close());
+
+    it('reports "misconfigured" on /places/status without calling Google', async () => {
+      const res = await t.app.inject({ method: 'GET', url: '/api/v1/places/status', headers: s.auth });
+      expect(res.json()).toEqual({ enabled: false, provider: 'google', attribution: '', reason: 'misconfigured' });
+    });
+
+    it('answers 503 PLACES_MISCONFIGURED for searches (never a request to Google)', async () => {
+      for (const url of ['/api/v1/places/search?q=park', '/api/v1/places/nearby?lat=14.6&lng=121']) {
+        const res = await t.app.inject({ method: 'GET', url, headers: s.auth });
+        expect(res.statusCode).toBe(503);
+        expect(res.json().error.code).toBe('PLACES_MISCONFIGURED');
+      }
     });
   });
 
@@ -72,8 +111,35 @@ describe('places endpoints', () => {
       expect((await t.app.inject({ method: 'GET', url: '/api/v1/places/nearby?lat=1&lng=1' })).statusCode).toBe(401);
     });
 
+    it('reports itself enabled on /places/status', async () => {
+      const res = await t.app.inject({ method: 'GET', url: '/api/v1/places/status', headers: s.auth });
+      expect(res.json()).toEqual({ enabled: true, provider: 'fake', attribution: 'Fake Maps', reason: null });
+    });
+
+    it('returns an empty list (not an error) when nothing matches', async () => {
+      fake.fail = 'empty';
+      try {
+        const res = await t.app.inject({ method: 'GET', url: '/api/v1/places/search?q=nowhere', headers: s.auth });
+        expect(res.statusCode).toBe(200);
+        expect(res.json().items).toEqual([]);
+      } finally {
+        fake.fail = false;
+      }
+    });
+
+    it('maps a rejected key/project to 503 PLACES_MISCONFIGURED (distinct from upstream outages)', async () => {
+      fake.fail = 'config';
+      try {
+        const res = await t.app.inject({ method: 'GET', url: '/api/v1/places/search?q=park', headers: s.auth });
+        expect(res.statusCode).toBe(503);
+        expect(res.json().error.code).toBe('PLACES_MISCONFIGURED');
+      } finally {
+        fake.fail = false;
+      }
+    });
+
     it('maps provider failures to 502 without leaking details', async () => {
-      fake.fail = true;
+      fake.fail = 'upstream';
       try {
         const res = await t.app.inject({ method: 'GET', url: '/api/v1/places/nearby?lat=14.6&lng=121', headers: s.auth });
         expect(res.statusCode).toBe(502);
@@ -139,8 +205,43 @@ describe('GooglePlacesProvider (no network)', () => {
     expect(JSON.parse(calls.at(-1)!.init.body as string)).toEqual({ textQuery: 'garden', pageSize: 10 });
   });
 
-  it('turns HTTP errors into PlacesUpstreamError', async () => {
-    const g = new GooglePlacesProvider('k', ['park'], fakeFetch(403, { error: { message: 'API key not valid' } }));
-    await expect(g.nearby({ lat: 0, lng: 0, radiusMeters: 100, maxResults: 1 })).rejects.toBeInstanceOf(PlacesUpstreamError);
+  it('treats 400/401/403 as a server configuration problem (bad key, API not enabled, billing off)', async () => {
+    for (const status of [400, 401, 403]) {
+      const g = new GooglePlacesProvider('k', ['park'], fakeFetch(status, { error: { message: 'API key not valid' } }));
+      await expect(g.nearby({ lat: 0, lng: 0, radiusMeters: 100, maxResults: 1 })).rejects.toBeInstanceOf(PlacesConfigError);
+    }
+  });
+
+  it('treats quota, 5xx and network failures as upstream errors', async () => {
+    for (const status of [429, 500, 503]) {
+      const g = new GooglePlacesProvider('k', ['park'], fakeFetch(status, {}));
+      await expect(g.search({ query: 'park', maxResults: 1 })).rejects.toBeInstanceOf(PlacesUpstreamError);
+    }
+    const offline = new GooglePlacesProvider('k', ['park'], (async () => {
+      throw new TypeError('fetch failed');
+    }) as typeof fetch);
+    await expect(offline.search({ query: 'park', maxResults: 1 })).rejects.toBeInstanceOf(PlacesUpstreamError);
+  });
+
+  it('recognises the shape of a Google API key without needing a real one', () => {
+    expect(looksLikeGoogleApiKey('AIza' + 'x'.repeat(35))).toBe(true);
+    expect(looksLikeGoogleApiKey('placeholder-key')).toBe(false);
+    expect(looksLikeGoogleApiKey('')).toBe(false);
+    expect(looksLikeGoogleApiKey(null)).toBe(false);
+  });
+});
+
+describe('createPlacesProvider', () => {
+  const base = { includedTypes: ['park'], perUserPerMinute: 30 };
+  it('picks Google only for a key shaped like a Google API key', () => {
+    const real = createPlacesProvider({ ...base, provider: 'google', googleApiKey: `AIza${'x'.repeat(35)}` });
+    expect(real).toBeInstanceOf(GooglePlacesProvider);
+    expect(real.enabled).toBe(true);
+    for (const key of ['your-key-here', '', null]) {
+      const p = createPlacesProvider({ ...base, provider: 'google', googleApiKey: key });
+      expect(p.enabled).toBe(false);
+      expect(p.unavailableReason).toBe('misconfigured');
+    }
+    expect(createPlacesProvider({ ...base, provider: 'none', googleApiKey: null }).unavailableReason).toBe('disabled');
   });
 });

@@ -1,7 +1,7 @@
 {
   "items": [
     {
-      "id": "d648689b-d94b-42bd-acab-f0cdeec984c2",
+      "id": "aa415979-8486-4ed1-a9da-b49ebc3ce5aa",
       "slug": "weekend-outside",
       "title": "Weekend Outside",
       "description": "Log four hours outside with the outdoor-session timer. Time is self-reported: start it when you head out, stop it when you are back.",
@@ -19,7 +19,7 @@
       "progress": null
     },
     {
-      "id": "b6abc1e9-22f9-488c-b8a8-d3143eafddda",
+      "id": "aa9d6d77-3982-4fd6-8c04-8c7dc3baa6b3",
       "slug": "trail-explorer",
       "title": "Trail Explorer Challenge",
       "description": "Get out on the trails this week. Complete five outdoor quests before the challenge ends.",
@@ -44,7 +44,7 @@
       }
     },
     {
-      "id": "c7488bbc-ff9f-45c0-9999-6bea7de872a6",
+      "id": "d113c7b2-7e4d-411f-baaf-50ecb3e361a0",
       "slug": "xp-sprint",
       "title": "30-Day XP Sprint",
       "description": "Earn 2,000 XP from quests in 30 days. Every completed quest counts.",

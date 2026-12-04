@@ -30,7 +30,7 @@ export async function runSeed(db: Database, options: { now?: Date } = {}): Promi
         availability_label: q.availabilityLabel ?? null,
         completion_window_hours: q.completionWindowHours ?? null,
         tip: q.tip,
-        image_key: q.imageKey ?? 'hike',
+        image_key: q.imageKey,
         is_active: true,
         featured_rank: q.featuredRank ?? null,
       };

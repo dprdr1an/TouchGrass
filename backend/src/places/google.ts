@@ -1,4 +1,4 @@
-import { PlacesUpstreamError, type NearbyQuery, type Place, type PlacesProvider, type TextQuery } from './provider.js';
+import { PlacesConfigError, PlacesUpstreamError, type NearbyQuery, type Place, type PlacesProvider, type TextQuery } from './provider.js';
 
 const BASE = 'https://places.googleapis.com/v1';
 /**
@@ -25,6 +25,8 @@ type Fetch = typeof fetch;
  */
 export class GooglePlacesProvider implements PlacesProvider {
   readonly name = 'google';
+  readonly enabled = true;
+  readonly unavailableReason = null;
   readonly attribution = 'Google Maps';
 
   constructor(
@@ -67,6 +69,9 @@ export class GooglePlacesProvider implements PlacesProvider {
       throw new PlacesUpstreamError(0);
     }
     // Don't read or log the error body: it can echo request details.
+    // Our own parameters are validated before we call Google, so 400/401/403 here mean the key
+    // or project is wrong (invalid key, Places API (New) not enabled, billing off, restricted).
+    if (res.status === 400 || res.status === 401 || res.status === 403) throw new PlacesConfigError(res.status);
     if (!res.ok) throw new PlacesUpstreamError(res.status);
     const json = (await res.json()) as { places?: GooglePlace[] };
     return (json.places ?? [])
