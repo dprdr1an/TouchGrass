@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cream">
+
+    <ScrollView
+        android:id="@+id/detail_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="28dp">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="230dp">
+
+                <ImageView
+                    android:id="@+id/iv_cover"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:scaleType="centerCrop" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="110dp"
+                    android:layout_gravity="bottom"
+                    android:background="@drawable/bg_cover_scrim" />
+
+                <TextView
+                    android:id="@+id/tv_detail_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:accessibilityHeading="true"
+                    android:fontFamily="@font/nunito_regular"
+                    android:padding="@dimen/screen_padding"
+                    android:textColor="@color/white"
+                    android:textSize="26sp" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/screen_padding"
+                android:paddingEnd="@dimen/screen_padding">
+
+                <TextView
+                    android:id="@+id/tv_detail_status"
+                    style="@style/TG.Pill"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_pill_green_light"
+                    android:textColor="@color/green_dark" />
+
+                <TextView
+                    android:id="@+id/tv_detail_description"
+                    style="@style/TG.Body"
+                    android:layout_marginTop="12dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_card_outline"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tv_detail_goal"
+                        style="@style/TG.Meta"
+                        android:drawableStart="@drawable/ic_flag"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tv_detail_dates"
+                        style="@style/TG.Meta"
+                        android:layout_marginTop="10dp"
+                        android:drawableStart="@drawable/ic_calendar_small"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tv_detail_participants"
+                        style="@style/TG.Meta"
+                        android:layout_marginTop="10dp"
+                        android:drawableStart="@drawable/ic_user"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/card_detail_progress"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card_outline"
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/dmsans_bold"
+                            android:text="@string/challenge_your_progress"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/tv_detail_progress"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dmsans_bold"
+                            android:textColor="@color/green"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/pb_detail"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="10dp"
+                        android:layout_marginTop="8dp"
+                        android:max="100"
+                        android:progressDrawable="@drawable/progress_green" />
+
+                    <TextView
+                        android:id="@+id/tv_detail_progress_note"
+                        style="@style/TG.Meta"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/TG.Meta"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/challenge_counting_note" />
+
+                <LinearLayout
+                    android:id="@+id/btn_detail_join"
+                    style="@style/TG.PrimaryButton"
+                    android:layout_marginTop="18dp">
+
+                    <TextView
+                        android:id="@+id/tv_detail_join"
+                        style="@style/TG.PrimaryButtonText"
+                        android:text="@string/challenge_join" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btn_detail_leave"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/button_height"
+                    android:layout_marginTop="18dp"
+                    android:background="@drawable/bg_button_outline"
+                    android:fontFamily="@font/dmsans_bold"
+                    android:gravity="center"
+                    android:text="@string/challenge_leave"
+                    android:textColor="@color/green"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <include layout="@layout/view_state" />
+
+    <ImageButton
+        android:id="@+id/btn_back"
+        style="@style/TG.CircleButton"
+        android:layout_margin="18dp"
+        android:contentDescription="@string/cd_back"
+        android:src="@drawable/ic_back" />
+</FrameLayout>

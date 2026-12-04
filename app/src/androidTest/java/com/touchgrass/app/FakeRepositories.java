@@ -4,20 +4,32 @@ import com.touchgrass.app.api.ApiException;
 import com.touchgrass.app.data.FilterState;
 import com.touchgrass.app.model.Achievement;
 import com.touchgrass.app.model.ActivityItem;
+import com.touchgrass.app.location.LocationSource;
+import com.touchgrass.app.model.Challenge;
 import com.touchgrass.app.model.CheckInResult;
+import com.touchgrass.app.model.DayBucket;
 import com.touchgrass.app.model.MyQuestsPage;
 import com.touchgrass.app.model.NotificationsPage;
+import com.touchgrass.app.model.OutdoorSession;
 import com.touchgrass.app.model.Page;
+import com.touchgrass.app.model.Place;
+import com.touchgrass.app.model.PlacesResult;
 import com.touchgrass.app.model.Quest;
 import com.touchgrass.app.model.QuestDetail;
 import com.touchgrass.app.model.UserProfile;
 import com.touchgrass.app.model.UserQuest;
 import com.touchgrass.app.model.UserStats;
+import com.touchgrass.app.model.WeeklyProgress;
 import com.touchgrass.app.repo.AuthRepository;
+import com.touchgrass.app.repo.ChallengeRepository;
+import com.touchgrass.app.repo.PlacesRepository;
 import com.touchgrass.app.repo.ProfileRepository;
+import com.touchgrass.app.repo.ProgressRepository;
 import com.touchgrass.app.repo.QuestRepository;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -118,5 +130,118 @@ public final class FakeRepositories {
         @Override public NotificationsPage notifications(int size) { return new NotificationsPage(Collections.emptyList(), 0, 0); }
         @Override public int unreadNotificationCount() { return 0; }
         @Override public int markNotificationsRead(List<String> ids) { return 0; }
+    }
+
+    /** A container with the given auth/quests and default fakes for everything else. */
+    public static AppContainer container(Auth auth, Quests quests) {
+        return new AppContainer(auth, quests, new Profile(), new Progress(), new Challenges(), new Places(), new Location());
+    }
+
+    public static final class Progress implements ProgressRepository {
+        public ApiException weekFailure;
+        public OutdoorSession active;
+        public int finishedMinutes;
+        public int startCalls;
+        public int finishCalls;
+
+        @Override public WeeklyProgress week() throws ApiException {
+            if (weekFailure != null) throw weekFailure;
+            LocalDate monday = LocalDate.now().with(java.time.DayOfWeek.MONDAY);
+            List<DayBucket> days = new ArrayList<>();
+            for (int i = 0; i < 7; i++) days.add(new DayBucket(monday.plusDays(i), i == 0 ? finishedMinutes : 0, 0));
+            List<Achievement> badges = Collections.singletonList(
+                    new Achievement("a1", "on-fire", "On Fire", "Keep a 7-day streak", "flame", null, 3, 7));
+            int percent = finishedMinutes * 100 / 120;
+            return new WeeklyProgress(monday, monday.plusDays(6), true, finishedMinutes, 120, percent,
+                    finishedMinutes > 0 ? 1 : 0, active, days, badges, Collections.emptyList());
+        }
+
+        @Override public OutdoorSession startSession() {
+            startCalls++;
+            if (active == null) active = new OutdoorSession("s1", OutdoorSession.ACTIVE, Instant.now().minusSeconds(60), null, null, false);
+            return active;
+        }
+
+        @Override public OutdoorSession finishSession(String id) {
+            finishCalls++;
+            active = null;
+            finishedMinutes += 30;
+            return new OutdoorSession(id, OutdoorSession.FINISHED, Instant.now().minusSeconds(1800), Instant.now(), 30, false);
+        }
+    }
+
+    public static Challenge challenge(String id, boolean joined, int participants) {
+        Instant start = Instant.now().minus(1, ChronoUnit.DAYS);
+        return new Challenge(id, "Trail Explorer Challenge", "Complete five outdoor quests.", "hike", "quests_completed",
+                "Complete 5 outdoor quests", start, start.plus(7, ChronoUnit.DAYS), 7, Challenge.ACTIVE, participants,
+                joined ? Instant.now() : null, joined ? new Challenge.Progress(0, 5, 0, false) : null);
+    }
+
+    public static final class Challenges implements ChallengeRepository {
+        public boolean joined;
+        public int joinCalls;
+        public int leaveCalls;
+        public ApiException failure;
+
+        private Challenge current() {
+            return challenge("c1", joined, joined ? 1 : 0);
+        }
+
+        @Override public List<Challenge> active() throws ApiException {
+            if (failure != null) throw failure;
+            return Collections.singletonList(current());
+        }
+
+        @Override public List<Challenge> joined() throws ApiException {
+            if (failure != null) throw failure;
+            return joined ? Collections.singletonList(current()) : Collections.emptyList();
+        }
+
+        @Override public Challenge detail(String id) throws ApiException {
+            if (failure != null) throw failure;
+            return current();
+        }
+
+        @Override public Challenge join(String id) {
+            joinCalls++;
+            joined = true;
+            return current();
+        }
+
+        @Override public void leave(String id) {
+            leaveCalls++;
+            joined = false;
+        }
+    }
+
+    public static final class Places implements PlacesRepository {
+        public ApiException failure;
+        public int nearbyCalls;
+        public int searchCalls;
+
+        private PlacesResult result() throws ApiException {
+            if (failure != null) throw failure;
+            return new PlacesResult("Google Maps",
+                    Collections.singletonList(new Place("p1", "Sample Park (test)", "1 Example Rd", 14.6, 121.0, null)));
+        }
+
+        @Override public PlacesResult nearby(double lat, double lng, int radius) throws ApiException {
+            nearbyCalls++;
+            return result();
+        }
+
+        @Override public PlacesResult search(String q, Double lat, Double lng) throws ApiException {
+            searchCalls++;
+            return result();
+        }
+    }
+
+    public static final class Location implements LocationSource {
+        public boolean permission;
+        public Fix fix = new Fix(14.6, 121.0);
+
+        @Override public boolean hasPermission() { return permission; }
+
+        @Override public Fix currentLocation(long timeoutMillis) { return permission ? fix : null; }
     }
 }

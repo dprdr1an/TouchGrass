@@ -1,0 +1,215 @@
+{
+  "period": "week",
+  "timezone": "Asia/Manila",
+  "start": "2026-02-23",
+  "end": "2026-03-01",
+  "isCurrentWeek": false,
+  "outdoor": {
+    "totalMinutes": 0,
+    "goalMinutes": 120,
+    "goalPercent": 0,
+    "sessionsCount": 0,
+    "selfReported": true,
+    "activeSession": null
+  },
+  "days": [
+    {
+      "date": "2026-02-23",
+      "outdoorMinutes": 0,
+      "questsCompleted": 0
+    },
+    {
+      "date": "2026-02-24",
+      "outdoorMinutes": 0,
+      "questsCompleted": 0
+    },
+    {
+      "date": "2026-02-25",
+      "outdoorMinutes": 0,
+      "questsCompleted": 0
+    },
+    {
+      "date": "2026-02-26",
+      "outdoorMinutes": 0,
+      "questsCompleted": 0
+    },
+    {
+      "date": "2026-02-27",
+      "outdoorMinutes": 0,
+      "questsCompleted": 0
+    },
+    {
+      "date": "2026-02-28",
+      "outdoorMinutes": 0,
+      "questsCompleted": 0
+    },
+    {
+      "date": "2026-03-01",
+      "outdoorMinutes": 0,
+      "questsCompleted": 0
+    }
+  ],
+  "achievements": [
+    {
+      "id": "79466a8c-d3eb-4b3d-a54a-9563f8a70844",
+      "slug": "first-step",
+      "name": "First Step",
+      "description": "Complete your first quest",
+      "iconKey": "leaf",
+      "unlocked": true,
+      "unlockedAt": "2026-03-02T02:00:00.000Z",
+      "progress": {
+        "current": 1,
+        "target": 1
+      }
+    },
+    {
+      "id": "77a23063-1a00-47fd-a08f-e4ebea5c28d5",
+      "slug": "on-fire",
+      "name": "On Fire",
+      "description": "Keep a 7-day streak",
+      "iconKey": "flame",
+      "unlocked": false,
+      "unlockedAt": null,
+      "progress": {
+        "current": 1,
+        "target": 7
+      }
+    },
+    {
+      "id": "51cb48ca-402f-4bf2-81e6-4e95e2f9e673",
+      "slug": "trail-scout",
+      "name": "Trail Scout",
+      "description": "Finish 10 outdoor quests",
+      "iconKey": "flag",
+      "unlocked": false,
+      "unlockedAt": null,
+      "progress": {
+        "current": 1,
+        "target": 10
+      }
+    },
+    {
+      "id": "b9a2455a-de6d-4b93-8911-d0aeb25bd9b8",
+      "slug": "social-butterfly",
+      "name": "Social Butterfly",
+      "description": "Do 5 quests with friends",
+      "iconKey": "user",
+      "unlocked": false,
+      "unlockedAt": null,
+      "progress": {
+        "current": 0,
+        "target": 5
+      }
+    },
+    {
+      "id": "bc4190b3-9e97-44a5-8d54-c51463fccd61",
+      "slug": "early-bird",
+      "name": "Early Bird",
+      "description": "Check in before 7 AM",
+      "iconKey": "sun",
+      "unlocked": false,
+      "unlockedAt": null,
+      "progress": {
+        "current": 0,
+        "target": 1
+      }
+    },
+    {
+      "id": "6e6a0522-7daa-4800-8c21-969c23bb0d20",
+      "slug": "explorer",
+      "name": "Explorer",
+      "description": "Complete 15 different quests",
+      "iconKey": "pin",
+      "unlocked": false,
+      "unlockedAt": null,
+      "progress": {
+        "current": 1,
+        "target": 15
+      }
+    },
+    {
+      "id": "8dfcf154-9ecb-43c3-9f11-b56331c7570f",
+      "slug": "offline-legend",
+      "name": "Offline Legend",
+      "description": "Spend 100 hours on quests",
+      "iconKey": "clock",
+      "unlocked": false,
+      "unlockedAt": null,
+      "progress": {
+        "current": 0,
+        "target": 100
+      }
+    },
+    {
+      "id": "934846a3-fe46-46ba-89c0-bdbacc412743",
+      "slug": "star-gazer",
+      "name": "Star Gazer",
+      "description": "Check in after 8 PM three times",
+      "iconKey": "sparkles",
+      "unlocked": false,
+      "unlockedAt": null,
+      "progress": {
+        "current": 0,
+        "target": 3
+      }
+    },
+    {
+      "id": "e93972ee-7aba-4747-81e8-e6b0d339da06",
+      "slug": "champion",
+      "name": "Champion",
+      "description": "Reach Level 10",
+      "iconKey": "trophy",
+      "unlocked": false,
+      "unlockedAt": null,
+      "progress": {
+        "current": 1,
+        "target": 10
+      }
+    }
+  ],
+  "recentActivity": [
+    {
+      "id": "ff76e661-3647-4853-97ea-6dcc2e2eed39",
+      "type": "achievement_unlocked",
+      "xpDelta": 0,
+      "createdAt": "2026-03-02T02:00:00.000Z",
+      "quest": null,
+      "achievement": {
+        "id": "79466a8c-d3eb-4b3d-a54a-9563f8a70844",
+        "name": "First Step"
+      },
+      "challenge": null,
+      "level": null,
+      "minutes": null
+    },
+    {
+      "id": "359fd45c-514b-4e6c-b538-b33c8ca03f7f",
+      "type": "quest_completed",
+      "xpDelta": 250,
+      "createdAt": "2026-03-02T02:00:00.000Z",
+      "quest": {
+        "id": "0443be96-f895-4241-ae8e-2f62800a5591",
+        "title": "Golden Hour Walk"
+      },
+      "achievement": null,
+      "challenge": null,
+      "level": null,
+      "minutes": null
+    },
+    {
+      "id": "2be5ce44-2eff-4626-9e3c-892e70d3ce3f",
+      "type": "quest_accepted",
+      "xpDelta": 0,
+      "createdAt": "2026-03-02T02:00:00.000Z",
+      "quest": {
+        "id": "0443be96-f895-4241-ae8e-2f62800a5591",
+        "title": "Golden Hour Walk"
+      },
+      "achievement": null,
+      "challenge": null,
+      "level": null,
+      "minutes": null
+    }
+  ]
+}

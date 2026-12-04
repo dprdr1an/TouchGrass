@@ -1,7 +1,8 @@
 import type { UserStats } from '../services/stats-service.js';
 import type { NotificationRow, QuestRow, UserQuestRow, UserRow } from '../db/types.js';
 import type { MyAssignment } from '../services/quest-service.js';
-import type { CheckInResult } from '../services/progress-service.js';
+import { goalLabel } from '../domain/challenges.js';
+import type { CheckInResult } from '../services/quest-lifecycle-service.js';
 
 export function presentUser(u: UserRow) {
   return {
@@ -16,7 +17,7 @@ export function presentUser(u: UserRow) {
 }
 
 export function presentProfile(u: UserRow, stats: UserStats) {
-  return { ...presentUser(u), stats };
+  return { ...presentUser(u), weeklyOutdoorGoalMinutes: u.weekly_outdoor_goal_minutes, stats };
 }
 
 
@@ -84,5 +85,39 @@ export function presentNotification(n: NotificationRow) {
     read: n.read_at !== null,
     readAt: iso(n.read_at),
     createdAt: n.created_at.toISOString(),
+  };
+}
+
+export function presentSession(s: import('../db/types.js').OutdoorSessionRow) {
+  return {
+    id: s.id,
+    status: s.status,
+    startedAt: s.started_at.toISOString(),
+    endedAt: s.ended_at ? s.ended_at.toISOString() : null,
+    creditedMinutes: s.credited_seconds === null ? null : Math.floor(s.credited_seconds / 60),
+    localDate: s.start_local_date,
+    capped: s.credited_seconds !== null && s.credited_seconds >= 8 * 3600,
+  };
+}
+
+export function presentChallenge(v: import('../services/challenge-service.js').ChallengeView) {
+  const c = v.challenge;
+  return {
+    id: c.id,
+    slug: c.slug,
+    title: c.title,
+    description: c.description,
+    imageKey: c.image_key,
+    metric: c.metric,
+    metricParam: c.metric_param,
+    target: c.target,
+    goalLabel: goalLabel(c.metric, c.target, c.metric_param),
+    startsAt: c.starts_at.toISOString(),
+    endsAt: c.ends_at.toISOString(),
+    durationDays: Math.max(1, Math.round((c.ends_at.getTime() - c.starts_at.getTime()) / 86_400_000)),
+    status: v.status,
+    participantsCount: v.participantsCount,
+    membership: v.membership ? { joinedAt: v.membership.joined_at.toISOString() } : null,
+    progress: v.progress,
   };
 }

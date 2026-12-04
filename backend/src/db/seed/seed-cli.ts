@@ -13,7 +13,7 @@ if (problem) {
 const db = createDatabase(process.env.DATABASE_URL!, { max: 1 });
 try {
   const result = await runSeed(db);
-  console.log(`Seeded ${result.quests} quests and ${result.achievements} achievements (idempotent upsert).`);
+  console.log(`Seeded ${result.quests} quests, ${result.achievements} achievements and ${result.challenges} challenges (idempotent upsert).`);
 } catch (err) {
   console.error(err instanceof Error ? err.message : err);
   process.exitCode = 1;

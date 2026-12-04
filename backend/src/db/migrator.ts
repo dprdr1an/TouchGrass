@@ -1,6 +1,7 @@
 import { Migrator, type Migration, type MigrationResult } from 'kysely/migration';
 import type { Database } from './database.js';
 import * as m0001 from './migrations/0001_initial_schema.js';
+import * as m0002 from './migrations/0002_progress_challenges.js';
 
 /**
  * Migrations are registered explicitly (not discovered from the filesystem) so the same list
@@ -9,6 +10,7 @@ import * as m0001 from './migrations/0001_initial_schema.js';
  */
 const migrations: Record<string, Migration> = {
   '0001_initial_schema': m0001,
+  '0002_progress_challenges': m0002,
 };
 
 export function createMigrator(db: Database): Migrator {

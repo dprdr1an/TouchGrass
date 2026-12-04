@@ -5,6 +5,7 @@ import type { AppContext } from '../app.js';
 import { currentUserId, requireAuth } from '../auth/authenticate.js';
 import { presentNotification } from '../http/presenters.js';
 import { PageQuery, errorResponses } from '../http/schemas.js';
+import { loadActivity } from '../services/activity-service.js';
 
 /** Achievements, notifications and the activity ledger for the signed-in user. */
 export function registerMeFeedRoutes(app: FastifyInstance, ctx: AppContext): void {
@@ -125,7 +126,7 @@ export function registerMeFeedRoutes(app: FastifyInstance, ctx: AppContext): voi
       preHandler: authed,
       schema: {
         tags: ['activity'],
-        summary: 'Your activity ledger (accepts, completions, expiries, badges, level-ups), newest first',
+        summary: 'Your activity ledger (quests, badges, level-ups, outdoor sessions, challenge joins), newest first',
         security,
         querystring: Type.Object({ ...PageQuery }, { additionalProperties: false }),
         response: {
@@ -137,36 +138,8 @@ export function registerMeFeedRoutes(app: FastifyInstance, ctx: AppContext): voi
     async (request) => {
       const userId = currentUserId(request);
       const { page = 1, pageSize = 20 } = request.query as { page?: number; pageSize?: number };
-      const total = await ctx.db
-        .selectFrom('activity_events')
-        .select(sql<number>`count(*)::int`.as('n'))
-        .where('user_id', '=', userId)
-        .executeTakeFirstOrThrow();
-      const rows = await ctx.db
-        .selectFrom('activity_events as e')
-        .leftJoin('quests as q', 'q.id', 'e.quest_id')
-        .leftJoin('achievements as a', 'a.id', 'e.achievement_id')
-        .select(['e.id', 'e.type', 'e.xp_delta', 'e.created_at', 'e.metadata', 'q.id as quest_id', 'q.title as quest_title', 'a.id as achievement_id', 'a.name as achievement_name'])
-        .where('e.user_id', '=', userId)
-        .orderBy('e.created_at', 'desc')
-        .orderBy('e.id', 'desc')
-        .limit(pageSize)
-        .offset((page - 1) * pageSize)
-        .execute();
-      return {
-        items: rows.map((r) => ({
-          id: r.id,
-          type: r.type,
-          xpDelta: r.xp_delta,
-          createdAt: r.created_at.toISOString(),
-          quest: r.quest_id && r.quest_title ? { id: r.quest_id, title: r.quest_title } : null,
-          achievement: r.achievement_id && r.achievement_name ? { id: r.achievement_id, name: r.achievement_name } : null,
-          level: typeof r.metadata?.level === 'number' ? r.metadata.level : null,
-        })),
-        page,
-        pageSize,
-        total: total.n,
-      };
+      const { items, total } = await loadActivity(ctx.db, userId, pageSize, (page - 1) * pageSize);
+      return { items, page, pageSize, total };
     },
   );
 }

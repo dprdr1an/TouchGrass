@@ -185,3 +185,44 @@ export const SEED_ACHIEVEMENTS: SeedAchievement[] = [
   { slug: 'star-gazer', name: 'Star Gazer', description: 'Check in after 8 PM three times', iconKey: 'sparkles', criteriaType: 'night_check_in', threshold: 3 },
   { slug: 'champion', name: 'Champion', description: 'Reach Level 10', iconKey: 'trophy', criteriaType: 'level_reached', threshold: 10 },
 ];
+
+export interface SeedChallenge {
+  slug: string;
+  title: string;
+  description: string;
+  imageKey: string;
+  metric: 'quests_completed' | 'xp_earned' | 'outdoor_minutes';
+  metricParam?: string;
+  target: number;
+  /** Window relative to the moment the seed first creates the challenge. */
+  startOffsetDays: number;
+  durationDays: number;
+}
+
+/**
+ * DEMO challenge definitions. Every goal uses data the app can actually check: completed
+ * quests, earned XP, or self-reported outdoor-session minutes (clearly labelled). No
+ * participants are seeded; member counts start at zero.
+ */
+export const SEED_CHALLENGES: SeedChallenge[] = [
+  {
+    slug: 'trail-explorer', title: 'Trail Explorer Challenge', imageKey: 'hike',
+    description: 'Get out on the trails this week. Complete five outdoor quests before the challenge ends.',
+    metric: 'quests_completed', metricParam: 'Outdoors', target: 5, startOffsetDays: -1, durationDays: 7,
+  },
+  {
+    slug: 'weekend-outside', title: 'Weekend Outside', imageKey: 'hills',
+    description: 'Log four hours outside with the outdoor-session timer. Time is self-reported: start it when you head out, stop it when you are back.',
+    metric: 'outdoor_minutes', target: 240, startOffsetDays: 0, durationDays: 3,
+  },
+  {
+    slug: 'xp-sprint', title: '30-Day XP Sprint', imageKey: 'hike',
+    description: 'Earn 2,000 XP from quests in 30 days. Every completed quest counts.',
+    metric: 'xp_earned', target: 2000, startOffsetDays: -2, durationDays: 30,
+  },
+  {
+    slug: 'social-season', title: 'Social Season', imageKey: 'hills',
+    description: 'Starts next week: complete four social quests with friends or family.',
+    metric: 'quests_completed', metricParam: 'Social', target: 4, startOffsetDays: 7, durationDays: 14,
+  },
+];

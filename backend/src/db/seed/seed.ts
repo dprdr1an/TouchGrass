@@ -1,16 +1,18 @@
 import type { Database } from '../database.js';
-import { SEED_ACHIEVEMENTS, SEED_QUESTS } from './data.js';
+import { SEED_ACHIEVEMENTS, SEED_CHALLENGES, SEED_QUESTS } from './data.js';
 
 export interface SeedResult {
   quests: number;
   achievements: number;
+  challenges: number;
 }
 
 /**
  * Idempotent development seed: upserts the quest and achievement catalogs keyed by slug,
  * so IDs stay stable across runs. Creates no users and no passwords.
  */
-export async function runSeed(db: Database): Promise<SeedResult> {
+export async function runSeed(db: Database, options: { now?: Date } = {}): Promise<SeedResult> {
+  const now = options.now ?? new Date();
   return db.transaction().execute(async (tx) => {
     for (const q of SEED_QUESTS) {
       const values = {
@@ -66,7 +68,27 @@ export async function runSeed(db: Database): Promise<SeedResult> {
         .execute();
     }
 
-    return { quests: SEED_QUESTS.length, achievements: SEED_ACHIEVEMENTS.length };
+    // Challenge windows are set relative to the first seed run and are never moved by later
+    // runs, so existing memberships keep their meaning. Text, goal and image do update.
+    const day = 86_400_000;
+    for (const c of SEED_CHALLENGES) {
+      const startsAt = new Date(now.getTime() + c.startOffsetDays * day);
+      const content = {
+        title: c.title,
+        description: c.description,
+        image_key: c.imageKey,
+        metric: c.metric,
+        metric_param: c.metricParam ?? null,
+        target: c.target,
+      };
+      await tx
+        .insertInto('challenges')
+        .values({ slug: c.slug, ...content, starts_at: startsAt, ends_at: new Date(startsAt.getTime() + c.durationDays * day) })
+        .onConflict((oc) => oc.column('slug').doUpdateSet(content))
+        .execute();
+    }
+
+    return { quests: SEED_QUESTS.length, achievements: SEED_ACHIEVEMENTS.length, challenges: SEED_CHALLENGES.length };
   });
 }
 

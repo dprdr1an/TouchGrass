@@ -84,3 +84,25 @@ export function endOfLocalDay(instant: Date, timeZone: string): Date {
   const tomorrow = addDays(localDate(instant, timeZone), 1);
   return new Date(startOfLocalDay(tomorrow, timeZone).getTime() - 60_000);
 }
+
+/** ISO weekday of a 'YYYY-MM-DD' date: 1 = Monday ... 7 = Sunday. */
+export function isoWeekday(date: string): number {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  const day = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return day === 0 ? 7 : day;
+}
+
+/** Monday..Sunday local week containing `date` ('YYYY-MM-DD'). */
+export function weekContaining(date: string): { start: string; end: string; days: string[] } {
+  const start = addDays(date, 1 - isoWeekday(date));
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  return { start, end: days[6]!, days };
+}
+
+/** True for a real calendar date in 'YYYY-MM-DD' form. */
+export function isValidDate(date: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+}

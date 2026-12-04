@@ -9,7 +9,7 @@ export interface UnlockedAchievement {
   name: string;
 }
 
-async function metricsFor(db: Executor, userId: string, timeZone: string, stats: UserStats): Promise<AchievementMetrics> {
+export async function metricsFor(db: Executor, userId: string, timeZone: string, stats: UserStats): Promise<AchievementMetrics> {
   const agg = await db
     .selectFrom('user_quests as uq')
     .innerJoin('quests as q', 'q.id', 'uq.quest_id')

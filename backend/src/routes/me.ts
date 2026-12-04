@@ -37,13 +37,14 @@ export function registerMeRoutes(app: FastifyInstance, ctx: AppContext, auth: Au
       preHandler: authed,
       schema: {
         tags: ['profile'],
-        summary: 'Update allowed profile fields (firstName, lastName, timezone)',
+        summary: 'Update allowed profile fields (firstName, lastName, timezone, weeklyOutdoorGoalMinutes)',
         security: [{ bearerAuth: [] }],
         body: Type.Object(
           {
             firstName: Type.Optional(Type.String({ minLength: 1, maxLength: 50 })),
             lastName: Type.Optional(Type.Union([Type.String({ maxLength: 50 }), Type.Null()])),
             timezone: Type.Optional(Type.String({ minLength: 1, maxLength: 64 })),
+            weeklyOutdoorGoalMinutes: Type.Optional(Type.Integer({ minimum: 15, maximum: 2520 })),
           },
           { additionalProperties: false },
         ),
@@ -52,13 +53,14 @@ export function registerMeRoutes(app: FastifyInstance, ctx: AppContext, auth: Au
     },
     async (request) => {
       const userId = currentUserId(request);
-      const body = request.body as { firstName?: string; lastName?: string | null; timezone?: string };
-      const updates: { first_name?: string; last_name?: string | null; timezone?: string } = {};
+      const body = request.body as { firstName?: string; lastName?: string | null; timezone?: string; weeklyOutdoorGoalMinutes?: number };
+      const updates: { first_name?: string; last_name?: string | null; timezone?: string; weekly_outdoor_goal_minutes?: number } = {};
       if (body.firstName !== undefined) updates.first_name = cleanName(body.firstName, 'firstName');
       if (body.lastName !== undefined) updates.last_name = body.lastName ? cleanName(body.lastName, 'lastName') : null;
       if (body.timezone !== undefined) updates.timezone = cleanTimeZone(body.timezone);
+      if (body.weeklyOutdoorGoalMinutes !== undefined) updates.weekly_outdoor_goal_minutes = body.weeklyOutdoorGoalMinutes;
       if (Object.keys(updates).length === 0) {
-        throw Errors.validation('Nothing to update.', [{ message: 'Send at least one of firstName, lastName, timezone' }]);
+        throw Errors.validation('Nothing to update.', [{ message: 'Send at least one of firstName, lastName, timezone, weeklyOutdoorGoalMinutes' }]);
       }
       await ctx.db.updateTable('users').set(updates).where('id', '=', userId).execute();
       return loadProfile(userId);

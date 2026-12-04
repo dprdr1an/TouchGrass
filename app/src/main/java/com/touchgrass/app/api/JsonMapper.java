@@ -4,21 +4,28 @@ import com.touchgrass.app.model.Achievement;
 import com.touchgrass.app.model.ActivityItem;
 import com.touchgrass.app.model.AppNotification;
 import com.touchgrass.app.model.AuthSession;
+import com.touchgrass.app.model.Challenge;
 import com.touchgrass.app.model.CheckInResult;
+import com.touchgrass.app.model.DayBucket;
 import com.touchgrass.app.model.MyQuestsPage;
 import com.touchgrass.app.model.NotificationsPage;
+import com.touchgrass.app.model.OutdoorSession;
 import com.touchgrass.app.model.Page;
+import com.touchgrass.app.model.Place;
+import com.touchgrass.app.model.PlacesResult;
 import com.touchgrass.app.model.Quest;
 import com.touchgrass.app.model.QuestDetail;
 import com.touchgrass.app.model.UserProfile;
 import com.touchgrass.app.model.UserQuest;
 import com.touchgrass.app.model.UserStats;
+import com.touchgrass.app.model.WeeklyProgress;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -165,13 +172,16 @@ public final class JsonMapper {
         return safely(() -> {
             JSONArray items = root.getJSONArray("items");
             List<Achievement> list = new ArrayList<>(items.length());
-            for (int i = 0; i < items.length(); i++) {
-                JSONObject a = items.getJSONObject(i);
-                list.add(new Achievement(str(a, "id"), str(a, "slug"), str(a, "name"), str(a, "description"),
-                        str(a, "iconKey"), instantOrNull(a, "unlockedAt")));
-            }
+            for (int i = 0; i < items.length(); i++) list.add(achievement(items.getJSONObject(i)));
             return list;
         });
+    }
+
+    static Achievement achievement(JSONObject a) throws JSONException {
+        JSONObject p = a.optJSONObject("progress");
+        return new Achievement(str(a, "id"), str(a, "slug"), str(a, "name"), str(a, "description"),
+                str(a, "iconKey"), instantOrNull(a, "unlockedAt"),
+                p == null ? -1 : p.getInt("current"), p == null ? -1 : p.getInt("target"));
     }
 
     public static NotificationsPage notifications(JSONObject root) throws ApiException {
@@ -192,16 +202,102 @@ public final class JsonMapper {
     }
 
     public static List<ActivityItem> activity(JSONObject root) throws ApiException {
+        return safely(() -> activityList(root.getJSONArray("items")));
+    }
+
+    static List<ActivityItem> activityList(JSONArray items) throws JSONException {
+        List<ActivityItem> list = new ArrayList<>(items.length());
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject a = items.getJSONObject(i);
+            JSONObject q = a.optJSONObject("quest");
+            JSONObject ach = a.optJSONObject("achievement");
+            JSONObject ch = a.optJSONObject("challenge");
+            list.add(new ActivityItem(str(a, "id"), str(a, "type"), a.getInt("xpDelta"), instant(a, "createdAt"),
+                    q == null ? null : str(q, "id"), q == null ? null : str(q, "title"),
+                    ach == null ? null : str(ach, "name"), ch == null ? null : str(ch, "title"),
+                    a.has("level") ? intOrNull(a, "level") : null, a.has("minutes") ? intOrNull(a, "minutes") : null));
+        }
+        return list;
+    }
+
+    // ----- progress & outdoor sessions -----
+
+    static OutdoorSession session(JSONObject s) throws JSONException {
+        return new OutdoorSession(str(s, "id"), str(s, "status"), instant(s, "startedAt"), instantOrNull(s, "endedAt"),
+                intOrNull(s, "creditedMinutes"), s.optBoolean("capped", false));
+    }
+
+    public static OutdoorSession outdoorSession(JSONObject root) throws ApiException {
+        return safely(() -> session(root));
+    }
+
+    public static WeeklyProgress weeklyProgress(JSONObject root) throws ApiException {
+        return safely(() -> {
+            JSONObject o = root.getJSONObject("outdoor");
+            JSONObject active = o.optJSONObject("activeSession");
+            JSONArray daysJson = root.getJSONArray("days");
+            List<DayBucket> days = new ArrayList<>(daysJson.length());
+            for (int i = 0; i < daysJson.length(); i++) {
+                JSONObject d = daysJson.getJSONObject(i);
+                days.add(new DayBucket(LocalDate.parse(str(d, "date")), d.getInt("outdoorMinutes"), d.getInt("questsCompleted")));
+            }
+            JSONArray achJson = root.getJSONArray("achievements");
+            List<Achievement> achievements = new ArrayList<>(achJson.length());
+            for (int i = 0; i < achJson.length(); i++) achievements.add(achievement(achJson.getJSONObject(i)));
+            return new WeeklyProgress(LocalDate.parse(str(root, "start")), LocalDate.parse(str(root, "end")),
+                    root.getBoolean("isCurrentWeek"), o.getInt("totalMinutes"), o.getInt("goalMinutes"),
+                    o.getInt("goalPercent"), o.getInt("sessionsCount"), active == null ? null : session(active),
+                    Collections.unmodifiableList(days), Collections.unmodifiableList(achievements),
+                    Collections.unmodifiableList(activityList(root.getJSONArray("recentActivity"))));
+        });
+    }
+
+    public static List<OutdoorSession> outdoorSessions(JSONObject root) throws ApiException {
         return safely(() -> {
             JSONArray items = root.getJSONArray("items");
-            List<ActivityItem> list = new ArrayList<>(items.length());
-            for (int i = 0; i < items.length(); i++) {
-                JSONObject a = items.getJSONObject(i);
-                JSONObject q = a.optJSONObject("quest");
-                list.add(new ActivityItem(str(a, "id"), str(a, "type"), a.getInt("xpDelta"), instant(a, "createdAt"),
-                        q == null ? null : str(q, "id"), q == null ? null : str(q, "title")));
-            }
+            List<OutdoorSession> list = new ArrayList<>(items.length());
+            for (int i = 0; i < items.length(); i++) list.add(session(items.getJSONObject(i)));
             return list;
+        });
+    }
+
+    // ----- challenges -----
+
+    static Challenge challenge(JSONObject c) throws JSONException {
+        JSONObject m = c.optJSONObject("membership");
+        JSONObject p = c.optJSONObject("progress");
+        return new Challenge(str(c, "id"), str(c, "title"), str(c, "description"), str(c, "imageKey"), str(c, "metric"),
+                str(c, "goalLabel"), instant(c, "startsAt"), instant(c, "endsAt"), c.getInt("durationDays"),
+                str(c, "status"), c.getInt("participantsCount"), m == null ? null : instant(m, "joinedAt"),
+                p == null ? null : new Challenge.Progress(p.getInt("current"), p.getInt("target"), p.getInt("percent"),
+                        p.getBoolean("completed")));
+    }
+
+    public static Challenge challengeResponse(JSONObject root) throws ApiException {
+        return safely(() -> challenge(root));
+    }
+
+    public static List<Challenge> challenges(JSONObject root) throws ApiException {
+        return safely(() -> {
+            JSONArray items = root.getJSONArray("items");
+            List<Challenge> list = new ArrayList<>(items.length());
+            for (int i = 0; i < items.length(); i++) list.add(challenge(items.getJSONObject(i)));
+            return list;
+        });
+    }
+
+    // ----- places -----
+
+    public static PlacesResult places(JSONObject root) throws ApiException {
+        return safely(() -> {
+            JSONArray items = root.getJSONArray("items");
+            List<Place> list = new ArrayList<>(items.length());
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject p = items.getJSONObject(i);
+                list.add(new Place(str(p, "id"), str(p, "name"), strOrNull(p, "address"), p.getDouble("lat"),
+                        p.getDouble("lng"), strOrNull(p, "mapsUrl")));
+            }
+            return new PlacesResult(str(root, "attribution"), Collections.unmodifiableList(list));
         });
     }
 }

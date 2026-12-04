@@ -9,8 +9,12 @@ import android.widget.Toast;
 
 import com.touchgrass.app.api.ApiClient;
 import com.touchgrass.app.api.UrlConnectionTransport;
+import com.touchgrass.app.location.PlatformLocationSource;
 import com.touchgrass.app.repo.RemoteAuthRepository;
+import com.touchgrass.app.repo.RemoteChallengeRepository;
+import com.touchgrass.app.repo.RemotePlacesRepository;
 import com.touchgrass.app.repo.RemoteProfileRepository;
+import com.touchgrass.app.repo.RemoteProgressRepository;
 import com.touchgrass.app.repo.RemoteQuestRepository;
 import com.touchgrass.app.session.KeystoreTokenStore;
 import com.touchgrass.app.session.SessionManager;
@@ -29,7 +33,8 @@ public class TouchGrassApp extends Application {
         SessionManager session = new SessionManager(new KeystoreTokenStore(this), Clock.systemUTC());
         ApiClient api = new ApiClient(BuildConfig.API_BASE_URL, new UrlConnectionTransport(), session);
         container = new AppContainer(new RemoteAuthRepository(api, session), new RemoteQuestRepository(api),
-                new RemoteProfileRepository(api));
+                new RemoteProfileRepository(api), new RemoteProgressRepository(api), new RemoteChallengeRepository(api),
+                new RemotePlacesRepository(api), new PlatformLocationSource(this));
 
         // The server rejected the session (revoked, expired, account deleted): back to sign-in.
         Handler main = new Handler(Looper.getMainLooper());

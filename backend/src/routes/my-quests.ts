@@ -5,9 +5,9 @@ import { currentUserId, requireAuth } from '../auth/authenticate.js';
 import type { UserQuestStatus } from '../db/types.js';
 import { presentCheckIn, presentUserQuest } from '../http/presenters.js';
 import { PageQuery, errorResponses } from '../http/schemas.js';
-import type { ProgressService } from '../services/progress-service.js';
+import type { QuestLifecycleService } from '../services/quest-lifecycle-service.js';
 
-export function registerMyQuestRoutes(app: FastifyInstance, ctx: AppContext, progress: ProgressService): void {
+export function registerMyQuestRoutes(app: FastifyInstance, ctx: AppContext, progress: QuestLifecycleService): void {
   const authed = requireAuth(ctx);
   const security = [{ bearerAuth: [] }];
 

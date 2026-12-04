@@ -1,11 +1,12 @@
 {
-  "id": "86b351d9-4fa4-4568-aaab-f612c038f328",
+  "id": "18e8d262-5fa9-4b3b-bf60-0dca3385ef5d",
   "email": "alex@example.com",
   "firstName": "Alex",
   "lastName": null,
   "timezone": "Asia/Manila",
   "avatarUrl": null,
-  "createdAt": "2026-12-04T04:17:37.175Z",
+  "createdAt": "2026-12-04T06:00:26.926Z",
+  "weeklyOutdoorGoalMinutes": 120,
   "stats": {
     "totalXp": 250,
     "level": 1,

@@ -37,6 +37,7 @@ export const ProfileSchema = Type.Object(
     timezone: Type.String(),
     avatarUrl: Type.Union([Type.String(), Type.Null()]),
     createdAt: Type.String({ format: 'date-time' }),
+    weeklyOutdoorGoalMinutes: Type.Integer({ description: 'Goal for self-reported outdoor time (15-2520)' }),
     stats: Type.Ref('Stats'),
   },
   { $id: 'Profile' },
@@ -167,9 +168,100 @@ export const ActivitySchema = Type.Object(
     createdAt: Type.String({ format: 'date-time' }),
     quest: Type.Union([Type.Object({ id: Type.String({ format: 'uuid' }), title: Type.String() }), Type.Null()]),
     achievement: Type.Union([Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() }), Type.Null()]),
+    challenge: Type.Union([Type.Object({ id: Type.String({ format: 'uuid' }), title: Type.String() }), Type.Null()]),
     level: Nullable(Type.Integer()),
+    minutes: Nullable(Type.Integer({ description: 'Self-reported outdoor minutes (outdoor_session_finished)' })),
   },
   { $id: 'Activity' },
 );
 
 SHARED_SCHEMAS.push(QuestSchema, AssignmentRefSchema, QuestDetailSchema, UserQuestSchema, CheckInResultSchema, AchievementSchema, NotificationSchema, ActivitySchema);
+
+export const OutdoorSessionSchema = Type.Object(
+  {
+    id: Type.String({ format: 'uuid' }),
+    status: Type.Union([Type.Literal('active'), Type.Literal('finished'), Type.Literal('abandoned')]),
+    startedAt: Type.String({ format: 'date-time' }),
+    endedAt: Nullable(Type.String({ format: 'date-time' })),
+    creditedMinutes: Nullable(Type.Integer({ description: 'Self-reported minutes credited (max 480). 0 for abandoned sessions.' })),
+    localDate: Type.String({ description: 'Day (in your timezone) the session counts toward: the day it started' }),
+    capped: Type.Boolean({ description: 'true when the 8-hour cap was applied' }),
+  },
+  { $id: 'OutdoorSession' },
+);
+
+const AchievementProgressSchema = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  slug: Type.String(),
+  name: Type.String(),
+  description: Type.String(),
+  iconKey: Type.String(),
+  unlocked: Type.Boolean(),
+  unlockedAt: Nullable(Type.String({ format: 'date-time' })),
+  progress: Type.Object({ current: Type.Integer(), target: Type.Integer() }),
+});
+
+export const WeeklyProgressSchema = Type.Object(
+  {
+    period: Type.Literal('week'),
+    timezone: Type.String(),
+    start: Type.String({ description: 'Monday, YYYY-MM-DD in your timezone' }),
+    end: Type.String({ description: 'Sunday, YYYY-MM-DD in your timezone' }),
+    isCurrentWeek: Type.Boolean(),
+    outdoor: Type.Object({
+      totalMinutes: Type.Integer(),
+      goalMinutes: Type.Integer(),
+      goalPercent: Type.Integer({ description: 'Can exceed 100' }),
+      sessionsCount: Type.Integer(),
+      selfReported: Type.Literal(true),
+      activeSession: Type.Union([Type.Ref('OutdoorSession'), Type.Null()]),
+    }),
+    days: Type.Array(
+      Type.Object({ date: Type.String(), outdoorMinutes: Type.Integer(), questsCompleted: Type.Integer() }),
+      { minItems: 7, maxItems: 7 },
+    ),
+    achievements: Type.Array(AchievementProgressSchema),
+    recentActivity: Type.Array(Type.Ref('Activity')),
+  },
+  { $id: 'WeeklyProgress' },
+);
+
+export const ChallengeSchema = Type.Object(
+  {
+    id: Type.String({ format: 'uuid' }),
+    slug: Type.String(),
+    title: Type.String(),
+    description: Type.String(),
+    imageKey: Type.String(),
+    metric: Type.Union([Type.Literal('quests_completed'), Type.Literal('xp_earned'), Type.Literal('outdoor_minutes')]),
+    metricParam: Nullable(Type.String()),
+    target: Type.Integer(),
+    goalLabel: Type.String({ examples: ['Complete 5 quests'] }),
+    startsAt: Type.String({ format: 'date-time' }),
+    endsAt: Type.String({ format: 'date-time' }),
+    durationDays: Type.Integer(),
+    status: Type.Union([Type.Literal('upcoming'), Type.Literal('active'), Type.Literal('ended')]),
+    participantsCount: Type.Integer({ description: 'Current members (from membership records)' }),
+    membership: Type.Union([Type.Object({ joinedAt: Type.String({ format: 'date-time' }) }), Type.Null()]),
+    progress: Type.Union([
+      Type.Object({ current: Type.Integer(), target: Type.Integer(), percent: Type.Integer(), completed: Type.Boolean() }),
+      Type.Null(),
+    ]),
+  },
+  { $id: 'Challenge' },
+);
+
+export const PlaceSchema = Type.Object(
+  {
+    id: Type.String(),
+    name: Type.String(),
+    address: Nullable(Type.String()),
+    lat: Type.Number(),
+    lng: Type.Number(),
+    types: Type.Array(Type.String()),
+    mapsUrl: Nullable(Type.String()),
+  },
+  { $id: 'Place' },
+);
+
+SHARED_SCHEMAS.push(OutdoorSessionSchema, WeeklyProgressSchema, ChallengeSchema, PlaceSchema);

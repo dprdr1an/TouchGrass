@@ -1,0 +1,17 @@
+{
+  "provider": "fake",
+  "attribution": "Google Maps",
+  "items": [
+    {
+      "id": "fixture-place-1",
+      "name": "Sample Park (fixture)",
+      "address": "1 Example Rd",
+      "lat": 14.6,
+      "lng": 121,
+      "types": [
+        "park"
+      ],
+      "mapsUrl": null
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "items": [
+    {
+      "id": "d648689b-d94b-42bd-acab-f0cdeec984c2",
+      "slug": "weekend-outside",
+      "title": "Weekend Outside",
+      "description": "Log four hours outside with the outdoor-session timer. Time is self-reported: start it when you head out, stop it when you are back.",
+      "imageKey": "hills",
+      "metric": "outdoor_minutes",
+      "metricParam": null,
+      "target": 240,
+      "goalLabel": "Log 4 hours outside",
+      "startsAt": "2026-03-02T02:00:00.000Z",
+      "endsAt": "2026-03-05T02:00:00.000Z",
+      "durationDays": 3,
+      "status": "active",
+      "participantsCount": 0,
+      "membership": null,
+      "progress": null
+    },
+    {
+      "id": "b6abc1e9-22f9-488c-b8a8-d3143eafddda",
+      "slug": "trail-explorer",
+      "title": "Trail Explorer Challenge",
+      "description": "Get out on the trails this week. Complete five outdoor quests before the challenge ends.",
+      "imageKey": "hike",
+      "metric": "quests_completed",
+      "metricParam": "Outdoors",
+      "target": 5,
+      "goalLabel": "Complete 5 outdoor quests",
+      "startsAt": "2026-03-01T02:00:00.000Z",
+      "endsAt": "2026-03-08T02:00:00.000Z",
+      "durationDays": 7,
+      "status": "active",
+      "participantsCount": 1,
+      "membership": {
+        "joinedAt": "2026-03-02T02:10:00.000Z"
+      },
+      "progress": {
+        "current": 0,
+        "target": 5,
+        "percent": 0,
+        "completed": false
+      }
+    },
+    {
+      "id": "c7488bbc-ff9f-45c0-9999-6bea7de872a6",
+      "slug": "xp-sprint",
+      "title": "30-Day XP Sprint",
+      "description": "Earn 2,000 XP from quests in 30 days. Every completed quest counts.",
+      "imageKey": "hike",
+      "metric": "xp_earned",
+      "metricParam": null,
+      "target": 2000,
+      "goalLabel": "Earn 2,000 XP",
+      "startsAt": "2026-02-28T02:00:00.000Z",
+      "endsAt": "2026-03-30T02:00:00.000Z",
+      "durationDays": 30,
+      "status": "active",
+      "participantsCount": 0,
+      "membership": null,
+      "progress": null
+    }
+  ]
+}

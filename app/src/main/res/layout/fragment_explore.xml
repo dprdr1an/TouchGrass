@@ -102,6 +102,17 @@
             android:paddingEnd="12dp" />
     </HorizontalScrollView>
 
+    <TextView
+        android:id="@+id/btn_nearby_places"
+        style="@style/TG.TextLink"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="6dp"
+        android:drawableStart="@drawable/ic_pin_small"
+        android:drawablePadding="6dp"
+        android:drawableTint="@color/green"
+        android:gravity="center_vertical"
+        android:text="@string/explore_nearby_link" />
+
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"

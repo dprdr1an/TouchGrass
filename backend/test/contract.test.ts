@@ -98,6 +98,31 @@ describe('API contract', () => {
     expectMatches('/api/v1/me/notifications/read', 'patch', await inject('PATCH', '/api/v1/me/notifications/read', { headers, payload: {} }));
     expectMatches('/api/v1/me/activity', 'get', await inject('GET', '/api/v1/me/activity', { headers }));
 
+    // Progress, sessions, challenges, places
+    expectMatches('/api/v1/me/progress', 'get', await inject('GET', '/api/v1/me/progress?period=week', { headers }));
+    expectMatches('/api/v1/me/progress', 'get', await inject('GET', '/api/v1/me/progress?date=nope', { headers }));
+    const started = await inject('POST', '/api/v1/me/outdoor-sessions', { headers });
+    expectMatches('/api/v1/me/outdoor-sessions', 'post', started);
+    expectMatches('/api/v1/me/outdoor-sessions', 'post', await inject('POST', '/api/v1/me/outdoor-sessions', { headers }));
+    expectMatches('/api/v1/me/progress', 'get', await inject('GET', '/api/v1/me/progress', { headers }));
+    expectMatches('/api/v1/me/outdoor-sessions/{sessionId}/finish', 'post',
+      await inject('POST', `/api/v1/me/outdoor-sessions/${started.json().id}/finish`, { headers }));
+    expectMatches('/api/v1/me/outdoor-sessions/{sessionId}/finish', 'post',
+      await inject('POST', '/api/v1/me/outdoor-sessions/00000000-0000-4000-8000-000000000000/finish', { headers }));
+    expectMatches('/api/v1/me/outdoor-sessions', 'get', await inject('GET', '/api/v1/me/outdoor-sessions', { headers }));
+    const challenges = await inject('GET', '/api/v1/challenges?status=active', { headers });
+    expectMatches('/api/v1/challenges', 'get', challenges);
+    expectMatches('/api/v1/challenges', 'get', await inject('GET', '/api/v1/challenges?status=upcoming'));
+    const challengeId = challenges.json().items[0].id;
+    expectMatches('/api/v1/challenges/{challengeId}/join', 'post', await inject('POST', `/api/v1/challenges/${challengeId}/join`, { headers }));
+    expectMatches('/api/v1/challenges/{challengeId}/join', 'post', await inject('POST', `/api/v1/challenges/${challengeId}/join`, { headers }));
+    expectMatches('/api/v1/challenges/{challengeId}', 'get', await inject('GET', `/api/v1/challenges/${challengeId}`, { headers }));
+    expectMatches('/api/v1/challenges/{challengeId}', 'get', await inject('GET', '/api/v1/challenges/00000000-0000-4000-8000-000000000000'));
+    expectMatches('/api/v1/me/challenges', 'get', await inject('GET', '/api/v1/me/challenges', { headers }));
+    expectMatches('/api/v1/challenges/{challengeId}/join', 'delete', await inject('DELETE', `/api/v1/challenges/${challengeId}/join`, { headers }));
+    expectMatches('/api/v1/places/nearby', 'get', await inject('GET', '/api/v1/places/nearby?lat=14.6&lng=121', { headers }));
+    expectMatches('/api/v1/places/search', 'get', await inject('GET', '/api/v1/places/search?q=park', { headers }));
+
     expectMatches('/api/v1/auth/logout', 'post', await inject('POST', '/api/v1/auth/logout', { headers, payload: { refreshToken: refreshed.json().tokens.refreshToken } }));
 
     const other = await registerUser(t.app);

@@ -2,6 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Approximate location, requested only when the user taps "Use my location" on Nearby Places.
+         No fine or background location: the app never tracks the user. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Location is optional; the app installs on devices without it. -->
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
 
     <!-- allowBackup is off: the session key lives in the Android Keystore and can't be restored. -->
     <application
@@ -45,5 +52,25 @@
         <activity
             android:name=".ui.AchievementsActivity"
             android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.ProgressActivity"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.ChallengesActivity"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.ChallengeDetailActivity"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.NearbyPlacesActivity"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustPan" />
+
+        <!-- Maps SDK key from untracked local.properties (MAPS_API_KEY). Empty means no map: the
+             Nearby screen shows a list. Restrict the key to this package + SHA-1 and to the
+             Maps SDK for Android only. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_API_KEY}" />
     </application>
 </manifest>

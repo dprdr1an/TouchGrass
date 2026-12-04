@@ -152,4 +152,83 @@ Try clearing a filter or two.</string>
     <string name="recent_win_empty">No wins yet. Your first one is a walk away.</string>
     <string name="quest_not_found">This quest isn\'t available anymore.</string>
     <string name="achievements_empty">No badges yet.</string>
+
+    <!-- Personal progress (outdoor time is self-reported via the session timer only) -->
+    <string name="progress_title">Your Progress</string>
+    <string name="progress_week_range">This week · %1$s – %2$s</string>
+    <string name="progress_time_outside">Time outside</string>
+    <string name="progress_this_week">This week</string>
+    <string name="progress_daily_time">Daily outdoor time</string>
+    <string name="progress_journey">Your journey</string>
+    <string name="progress_journey_empty">Nothing yet. Accept a quest or start the outdoor timer to begin.</string>
+    <plurals name="progress_sessions">
+        <item quantity="one">%1$d self-reported session</item>
+        <item quantity="other">%1$d self-reported sessions</item>
+    </plurals>
+    <string name="percent_value">%1$d%% of goal</string>
+    <string name="fraction">%1$d/%2$d</string>
+    <string name="cd_goal_ring">Weekly goal: %1$s, %2$d percent</string>
+    <string name="cd_badge_progress">%1$d of %2$d</string>
+    <string name="achievement_unlocked_short">Unlocked</string>
+    <string name="achievement_locked_short">Locked</string>
+    <string name="session_title">Outdoor timer</string>
+    <string name="session_idle">Not running</string>
+    <string name="session_running_since">Running · started %1$s</string>
+    <string name="session_explainer">Optional and self-reported: start it when you head outside and stop it when you are back. Only this timer counts toward your weekly outdoor time. One session counts up to 8 hours.</string>
+    <string name="session_start">Start outdoor timer</string>
+    <string name="session_stop">Stop and log time</string>
+    <string name="session_logged">Logged %1$s outside</string>
+    <string name="session_logged_capped">Logged %1$s outside (a session counts up to 8 hours)</string>
+    <string name="session_abandoned">That timer ran for more than 12 hours, so it was closed without logging time.</string>
+    <string name="home_progress_sub">Your week outside</string>
+    <string name="home_challenges_sub">Join a challenge</string>
+    <string name="profile_progress_link">Weekly progress and outdoor timer</string>
+
+    <!-- Community challenges -->
+    <string name="challenges_title">Community Challenges</string>
+    <string name="challenges_short">Challenges</string>
+    <string name="challenges_subtitle">Team up with the community. Counts and progress come from real activity.</string>
+    <string name="tab_joined">Joined</string>
+    <string name="challenges_empty_active">No challenges are running right now. Check back soon.</string>
+    <string name="challenges_empty_joined">You have not joined a challenge yet.</string>
+    <string name="challenges_browse">Browse active challenges</string>
+    <string name="challenge_join">Join challenge</string>
+    <string name="challenge_joining">Joining…</string>
+    <string name="challenge_view">View progress</string>
+    <string name="challenge_completed">Completed · view</string>
+    <string name="challenge_ended">Challenge ended</string>
+    <string name="challenge_leave">Leave challenge</string>
+    <string name="challenge_leave_title">Leave this challenge?</string>
+    <string name="challenge_leave_message">You can rejoin while it is running. Your progress still only counts from when you first joined.</string>
+    <string name="challenge_joined_toast">You joined %1$s</string>
+    <string name="challenge_left_toast">You left the challenge</string>
+    <string name="challenge_your_progress">Your progress</string>
+    <string name="challenge_dates">%1$s – %2$s (%3$s)</string>
+    <string name="challenge_counting_note">Progress counts activity from when you join until the challenge ends.</string>
+    <string name="challenge_since_join_note">Counted from your completed quests since you joined.</string>
+    <string name="challenge_minutes_note">Counted from your self-reported outdoor timer since you joined.</string>
+    <string name="challenge_done_note">Goal reached. Nice work!</string>
+    <string name="challenge_not_found">This challenge is no longer available.</string>
+    <string name="cd_challenge_progress">Your progress: %1$s</string>
+
+    <!-- Nearby places (optional; location only on request, never stored) -->
+    <string name="places_title">Nearby Places</string>
+    <string name="explore_nearby_link">Find parks and trails near you</string>
+    <string name="places_search_hint">Search parks, trails, beaches…</string>
+    <string name="places_search">Search places</string>
+    <string name="places_use_location">Use my location</string>
+    <string name="places_intro">Search by name, or tap “Use my location” to see outdoor spots nearby. Quest check-ins are unchanged.</string>
+    <string name="places_empty">No places found. Try another search.</string>
+    <string name="places_query_short">Type at least 2 characters</string>
+    <string name="places_disabled">Place search is not set up on this server yet. Ask the app owner to configure a places provider.</string>
+    <string name="places_rate_limited">Too many searches. Wait a minute and try again.</string>
+    <string name="places_location_unavailable">Could not get your location. Check that location is on, or search by name.</string>
+    <string name="places_permission_denied">Location permission was not granted. You can still search by name.</string>
+    <string name="places_permission_blocked">Location is turned off for Touch Grass. You can turn it on in Settings, or search by name.</string>
+    <string name="places_open_settings">Open settings</string>
+    <string name="places_open_settings_failed">Could not open Settings.</string>
+    <string name="places_no_maps_app">No maps app is installed to open this place.</string>
+    <string name="places_privacy_note">Your location is used once for each nearby search and is not saved.</string>
+    <string name="cd_open_place">Open %1$s in maps</string>
+    <string name="cd_places_map">Map of the places found</string>
 </resources>

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_ACHIEVEMENTS, SEED_QUESTS } from '../src/db/seed/data.js';
+import { SEED_ACHIEVEMENTS, SEED_CHALLENGES, SEED_QUESTS } from '../src/db/seed/data.js';
 import { runSeed, seedGuard } from '../src/db/seed/seed.js';
 import { createTestDatabase, type TestDatabase } from './helpers/db.js';
 
@@ -26,6 +26,15 @@ describe('seed', () => {
 
     const steps = await t.db.selectFrom('quest_steps').select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
     expect(Number(steps.n)).toBe(SEED_QUESTS.reduce((n, q) => n + q.steps.length, 0));
+  });
+
+  it('seeds challenge definitions without members, and never moves their dates on re-seed', async () => {
+    const first = await t.db.selectFrom('challenges').select(['slug', 'starts_at', 'ends_at']).orderBy('slug').execute();
+    expect(first).toHaveLength(SEED_CHALLENGES.length);
+    await runSeed(t.db, { now: new Date(Date.now() + 30 * 86_400_000) });
+    const again = await t.db.selectFrom('challenges').select(['slug', 'starts_at', 'ends_at']).orderBy('slug').execute();
+    expect(again).toEqual(first);
+    expect(await t.db.selectFrom('challenge_memberships').selectAll().execute()).toEqual([]);
   });
 
   it('creates no users', async () => {

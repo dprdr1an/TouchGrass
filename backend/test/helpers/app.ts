@@ -29,13 +29,13 @@ export interface TestApp {
 }
 
 export async function createTestApp(
-  options: { seed?: boolean; env?: NodeJS.ProcessEnv; now?: Date } = {},
+  options: { seed?: boolean; env?: NodeJS.ProcessEnv; now?: Date; placesProvider?: import('../../src/places/provider.js').PlacesProvider } = {},
 ): Promise<TestApp> {
   const testDb = await createTestDatabase();
-  if (options.seed !== false) await runSeed(testDb.db);
+  if (options.seed !== false) await runSeed(testDb.db, { now: options.now ?? new Date() });
   const config = testConfig(testDb.url, options.env);
   const clock = { now: options.now ?? new Date() };
-  const app = await buildApp({ config, db: testDb.db, clock: () => clock.now });
+  const app = await buildApp({ config, db: testDb.db, clock: () => clock.now, placesProvider: options.placesProvider });
   await app.ready();
   return {
     app,

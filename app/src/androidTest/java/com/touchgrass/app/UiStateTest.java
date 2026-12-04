@@ -45,7 +45,7 @@ public class UiStateTest {
         context = ApplicationProvider.getApplicationContext();
         auth = new FakeRepositories.Auth();
         quests = new FakeRepositories.Quests();
-        TouchGrassApp.setContainerForTests(new AppContainer(auth, quests, new FakeRepositories.Profile()));
+        TouchGrassApp.setContainerForTests(FakeRepositories.container(auth, quests));
         Tasks.setExecutorsForTests(Runnable::run, Runnable::run);
     }
 

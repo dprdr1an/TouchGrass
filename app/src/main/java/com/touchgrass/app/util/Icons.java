@@ -13,6 +13,12 @@ public final class Icons {
         return R.drawable.photo_hike;
     }
 
+    /** Challenge cover art bundled with the app; the API only names it. */
+    public static int challengeCover(String imageKey) {
+        if ("hills".equals(imageKey)) return R.drawable.illustration_welcome;
+        return R.drawable.photo_hike;
+    }
+
     public static int achievement(String iconKey) {
         if (iconKey == null) return R.drawable.ic_sparkles;
         switch (iconKey) {

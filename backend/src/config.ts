@@ -11,6 +11,18 @@ export interface JwtConfig {
   refreshTtlSeconds: number;
 }
 
+export type PlacesProviderName = 'none' | 'google';
+
+export interface PlacesConfig {
+  provider: PlacesProviderName;
+  /** Server-side key (restrict it by IP and to Places API (New)). Never sent to clients. */
+  googleApiKey: string | null;
+  /** Place types used for "nearby" (Places API (New) Table A types). */
+  includedTypes: string[];
+  /** Per-user requests per minute to the places endpoints (protects the paid quota). */
+  perUserPerMinute: number;
+}
+
 export interface Config {
   env: AppEnv;
   host: string;
@@ -20,6 +32,7 @@ export interface Config {
   jwt: JwtConfig;
   authRateLimitPerMinute: number;
   trustProxy: boolean;
+  places: PlacesConfig;
 }
 
 export class ConfigError extends Error {
@@ -100,6 +113,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     problems.push('AUTH_RATE_LIMIT_PER_MINUTE must be a positive integer');
   }
 
+  const placesProvider = (env.PLACES_PROVIDER ?? 'none') as PlacesProviderName;
+  if (!['none', 'google'].includes(placesProvider)) problems.push('PLACES_PROVIDER must be none or google');
+  const googleApiKey = env.GOOGLE_PLACES_API_KEY?.trim() || null;
+  if (placesProvider === 'google' && !googleApiKey) {
+    problems.push('GOOGLE_PLACES_API_KEY is required when PLACES_PROVIDER=google');
+  }
+  const includedTypes = (env.PLACES_INCLUDED_TYPES ?? 'park,hiking_area,national_park,campground')
+    .split(',')
+    .map((t) => t.trim())
+    .filter((t) => /^[a-z_]+$/.test(t));
+  if (includedTypes.length === 0) problems.push('PLACES_INCLUDED_TYPES must list at least one place type');
+  const placesPerMinute = Number(env.PLACES_RATE_LIMIT_PER_MINUTE ?? 30);
+  if (!Number.isInteger(placesPerMinute) || placesPerMinute < 1) {
+    problems.push('PLACES_RATE_LIMIT_PER_MINUTE must be a positive integer');
+  }
+
   if (problems.length > 0) throw new ConfigError(problems);
 
   return {
@@ -118,6 +147,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     authRateLimitPerMinute,
     trustProxy: env.TRUST_PROXY === 'true',
+    places: {
+      provider: placesProvider,
+      googleApiKey,
+      includedTypes,
+      perUserPerMinute: placesPerMinute,
+    },
   };
 }
 

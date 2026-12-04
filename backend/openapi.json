@@ -166,6 +166,7 @@
           "timezone",
           "avatarUrl",
           "createdAt",
+          "weeklyOutdoorGoalMinutes",
           "stats"
         ],
         "properties": {
@@ -205,6 +206,10 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "weeklyOutdoorGoalMinutes": {
+            "type": "integer",
+            "description": "Goal for self-reported outdoor time (15-2520)"
           },
           "stats": {
             "$ref": "#/components/schemas/Stats"
@@ -701,7 +706,9 @@
           "createdAt",
           "quest",
           "achievement",
-          "level"
+          "challenge",
+          "level",
+          "minutes"
         ],
         "properties": {
           "id": {
@@ -764,10 +771,507 @@
               }
             ]
           },
+          "challenge": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "title"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "level": {
             "anyOf": [
               {
                 "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "Self-reported outdoor minutes (outdoor_session_finished)"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "OutdoorSession": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "startedAt",
+          "endedAt",
+          "creditedMinutes",
+          "localDate",
+          "capped"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "active"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "finished"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "abandoned"
+                ]
+              }
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creditedMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "Self-reported minutes credited (max 480). 0 for abandoned sessions."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "localDate": {
+            "type": "string",
+            "description": "Day (in your timezone) the session counts toward: the day it started"
+          },
+          "capped": {
+            "type": "boolean",
+            "description": "true when the 8-hour cap was applied"
+          }
+        }
+      },
+      "WeeklyProgress": {
+        "type": "object",
+        "required": [
+          "period",
+          "timezone",
+          "start",
+          "end",
+          "isCurrentWeek",
+          "outdoor",
+          "days",
+          "achievements",
+          "recentActivity"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "week"
+            ]
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "description": "Monday, YYYY-MM-DD in your timezone"
+          },
+          "end": {
+            "type": "string",
+            "description": "Sunday, YYYY-MM-DD in your timezone"
+          },
+          "isCurrentWeek": {
+            "type": "boolean"
+          },
+          "outdoor": {
+            "type": "object",
+            "required": [
+              "totalMinutes",
+              "goalMinutes",
+              "goalPercent",
+              "sessionsCount",
+              "selfReported",
+              "activeSession"
+            ],
+            "properties": {
+              "totalMinutes": {
+                "type": "integer"
+              },
+              "goalMinutes": {
+                "type": "integer"
+              },
+              "goalPercent": {
+                "type": "integer",
+                "description": "Can exceed 100"
+              },
+              "sessionsCount": {
+                "type": "integer"
+              },
+              "selfReported": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "activeSession": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/OutdoorSession"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "date",
+                "outdoorMinutes",
+                "questsCompleted"
+              ],
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "outdoorMinutes": {
+                  "type": "integer"
+                },
+                "questsCompleted": {
+                  "type": "integer"
+                }
+              }
+            },
+            "minItems": 7,
+            "maxItems": 7
+          },
+          "achievements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "slug",
+                "name",
+                "description",
+                "iconKey",
+                "unlocked",
+                "unlockedAt",
+                "progress"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "iconKey": {
+                  "type": "string"
+                },
+                "unlocked": {
+                  "type": "boolean"
+                },
+                "unlockedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "progress": {
+                  "type": "object",
+                  "required": [
+                    "current",
+                    "target"
+                  ],
+                  "properties": {
+                    "current": {
+                      "type": "integer"
+                    },
+                    "target": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "recentActivity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Activity"
+            }
+          }
+        }
+      },
+      "Challenge": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "description",
+          "imageKey",
+          "metric",
+          "metricParam",
+          "target",
+          "goalLabel",
+          "startsAt",
+          "endsAt",
+          "durationDays",
+          "status",
+          "participantsCount",
+          "membership",
+          "progress"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "imageKey": {
+            "type": "string"
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "quests_completed"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "xp_earned"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "outdoor_minutes"
+                ]
+              }
+            ]
+          },
+          "metricParam": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target": {
+            "type": "integer"
+          },
+          "goalLabel": {
+            "type": "string",
+            "examples": [
+              "Complete 5 quests"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationDays": {
+            "type": "integer"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "upcoming"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "active"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "ended"
+                ]
+              }
+            ]
+          },
+          "participantsCount": {
+            "type": "integer",
+            "description": "Current members (from membership records)"
+          },
+          "membership": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "joinedAt"
+                ],
+                "properties": {
+                  "joinedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "current",
+                  "target",
+                  "percent",
+                  "completed"
+                ],
+                "properties": {
+                  "current": {
+                    "type": "integer"
+                  },
+                  "target": {
+                    "type": "integer"
+                  },
+                  "percent": {
+                    "type": "integer"
+                  },
+                  "completed": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Place": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "address",
+          "lat",
+          "lng",
+          "types",
+          "mapsUrl"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mapsUrl": {
+            "anyOf": [
+              {
+                "type": "string"
               },
               {
                 "type": "null"
@@ -1261,7 +1765,7 @@
         }
       },
       "patch": {
-        "summary": "Update allowed profile fields (firstName, lastName, timezone)",
+        "summary": "Update allowed profile fields (firstName, lastName, timezone, weeklyOutdoorGoalMinutes)",
         "tags": [
           "profile"
         ],
@@ -1292,6 +1796,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "weeklyOutdoorGoalMinutes": {
+                    "type": "integer",
+                    "minimum": 15,
+                    "maximum": 2520
                   }
                 },
                 "additionalProperties": false
@@ -2287,7 +2796,7 @@
     },
     "/api/v1/me/activity": {
       "get": {
-        "summary": "Your activity ledger (accepts, completions, expiries, badges, level-ups), newest first",
+        "summary": "Your activity ledger (quests, badges, level-ups, outdoor sessions, challenge joins), newest first",
         "tags": [
           "activity"
         ],
@@ -2364,6 +2873,897 @@
             }
           },
           "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/progress": {
+      "get": {
+        "summary": "Weekly progress: self-reported outdoor time vs goal, daily buckets, badge progress, recent activity",
+        "tags": [
+          "progress"
+        ],
+        "description": "Weeks run Monday-Sunday in your timezone. `date` (any day, YYYY-MM-DD) selects a past or future week; default is the current week. Outdoor minutes come only from finished self-reported outdoor sessions, counted on the local day each session started.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "week"
+              ]
+            },
+            "in": "query",
+            "name": "period",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "in": "query",
+            "name": "date",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyProgress"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/outdoor-sessions": {
+      "post": {
+        "summary": "Start a self-reported outdoor session (idempotent while one is running)",
+        "tags": [
+          "progress"
+        ],
+        "description": "201 starts a session. 200 returns the session that is already running. The server records the start time.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutdoorSession"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutdoorSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Your outdoor sessions, newest first, plus the running one (if any)",
+        "tags": [
+          "progress"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "in": "query",
+            "name": "pageSize",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total",
+                    "active"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OutdoorSession"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "active": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/OutdoorSession"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/outdoor-sessions/{sessionId}/finish": {
+      "post": {
+        "summary": "Stop a running session and credit its duration (idempotent)",
+        "tags": [
+          "progress"
+        ],
+        "description": "Credits min(elapsed, 8 hours). Calling it again returns the finished session unchanged. 409 SESSION_ABANDONED if the session ran more than 12 hours without being stopped (it is closed with 0 minutes). Another user's session id returns 404.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "sessionId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutdoorSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/challenges": {
+      "get": {
+        "summary": "Discover challenges (default: active)",
+        "tags": [
+          "challenges"
+        ],
+        "description": "active: started and not ended. upcoming: not started yet (you can already join). ended: finished.",
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "active"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "upcoming"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "ended"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Challenge"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/challenges/{challengeId}": {
+      "get": {
+        "summary": "Challenge details (plus your membership and progress when signed in)",
+        "tags": [
+          "challenges"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "challengeId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/challenges": {
+      "get": {
+        "summary": "Challenges you have joined (running first, then ended), with your progress",
+        "tags": [
+          "challenges"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Challenge"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/challenges/{challengeId}/join": {
+      "post": {
+        "summary": "Join a challenge (idempotent)",
+        "tags": [
+          "challenges"
+        ],
+        "description": "201 joins (or rejoins after leaving; your original join time is kept). 200 if you are already a member. 409 CHALLENGE_ENDED after the end time.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "challengeId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Leave a challenge (idempotent)",
+        "tags": [
+          "challenges"
+        ],
+        "description": "204 whether or not you were a member. 409 CHALLENGE_ENDED once the challenge has ended (results are frozen).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "challengeId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "400": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/places/nearby": {
+      "get": {
+        "summary": "Outdoor places near a point (parks, trails, campgrounds)",
+        "tags": [
+          "places"
+        ],
+        "description": "503 PLACES_DISABLED when no provider is configured. The location is not stored.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "in": "query",
+            "name": "lat",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "in": "query",
+            "name": "lng",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 20000,
+              "default": 3000
+            },
+            "in": "query",
+            "name": "radius",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "provider",
+                    "attribution",
+                    "items"
+                  ],
+                  "properties": {
+                    "provider": {
+                      "type": "string"
+                    },
+                    "attribution": {
+                      "type": "string",
+                      "description": "Show this next to the results (provider terms)"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Place"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/places/search": {
+      "get": {
+        "summary": "Search places by text (manual fallback when location is off)",
+        "tags": [
+          "places"
+        ],
+        "description": "Optional lat/lng bias results toward a point. 503 PLACES_DISABLED when no provider is configured.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            },
+            "in": "query",
+            "name": "q",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "in": "query",
+            "name": "lat",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "in": "query",
+            "name": "lng",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "provider",
+                    "attribution",
+                    "items"
+                  ],
+                  "properties": {
+                    "provider": {
+                      "type": "string"
+                    },
+                    "attribution": {
+                      "type": "string",
+                      "description": "Show this next to the results (provider terms)"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Place"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Every non-2xx response uses this shape.",
             "content": {
               "application/json": {

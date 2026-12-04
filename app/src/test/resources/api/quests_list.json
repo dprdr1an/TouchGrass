@@ -1,7 +1,7 @@
 {
   "items": [
     {
-      "id": "d6a952cd-2e16-4ee4-89f6-b527c2b16d37",
+      "id": "0443be96-f895-4241-ae8e-2f62800a5591",
       "slug": "golden-hour-walk",
       "title": "Golden Hour Walk",
       "description": "Trade blue light for golden light. Take an easy walk while the sky puts on its best show.",
@@ -21,7 +21,7 @@
       "myStatus": null
     },
     {
-      "id": "8d3a79f0-e444-4642-85f6-6db2d4c0a2a0",
+      "id": "c5815fa2-1a98-4484-93e3-c18717eccd51",
       "slug": "tree-spotting",
       "title": "Tree Spotting",
       "description": "How many kinds of trees live near you? Go find out and meet at least five.",
@@ -41,7 +41,7 @@
       "myStatus": null
     },
     {
-      "id": "2ec6a52a-b999-4d09-887e-8f0b6f71f6b2",
+      "id": "193bd5c3-f2a2-41ef-a566-1fe841aedfdc",
       "slug": "bike-to-brunch",
       "title": "Bike to Brunch",
       "description": "Earn your pancakes. Ride the harbor path to brunch with a friend.",

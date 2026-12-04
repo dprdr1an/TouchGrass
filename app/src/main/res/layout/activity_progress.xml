@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cream"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="80dp"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp">
+
+        <ImageButton
+            android:id="@+id/btn_back"
+            style="@style/TG.CircleButton"
+            android:layout_gravity="center_vertical|start"
+            android:contentDescription="@string/cd_back"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            style="@style/TG.ScreenTitle"
+            android:layout_gravity="center"
+            android:accessibilityHeading="true"
+            android:text="@string/progress_title" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ScrollView
+            android:id="@+id/progress_content"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/screen_padding"
+                android:paddingEnd="@dimen/screen_padding"
+                android:paddingBottom="28dp">
+
+                <TextView
+                    android:id="@+id/tv_week_range"
+                    style="@style/TG.Eyebrow" />
+
+                <!-- Weekly goal -->
+                <LinearLayout
+                    android:id="@+id/card_goal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_card_outline"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="18dp">
+
+                    <FrameLayout
+                        android:layout_width="116dp"
+                        android:layout_height="116dp">
+
+                        <com.touchgrass.app.view.ProgressRingView
+                            android:id="@+id/ring_goal"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:gravity="center"
+                            android:importantForAccessibility="noHideDescendants"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_ring_total"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/nunito_regular"
+                                android:textColor="@color/text_primary"
+                                android:textSize="22sp" />
+
+                            <TextView
+                                android:id="@+id/tv_ring_percent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dmsans_medium"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="18dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/TG.H2"
+                            android:text="@string/progress_time_outside"
+                            android:textSize="19sp" />
+
+                        <TextView
+                            android:id="@+id/tv_goal"
+                            style="@style/TG.Body"
+                            android:layout_marginTop="4dp"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/tv_goal_remaining"
+                            style="@style/TG.Pill"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_pill_green_light"
+                            android:textColor="@color/green_dark" />
+
+                        <TextView
+                            android:id="@+id/tv_sessions"
+                            style="@style/TG.Meta"
+                            android:layout_marginTop="8dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Self-reported session timer -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card_outline"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_icon_tile_soft">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_sun"
+                                android:tint="@color/green" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dmsans_bold"
+                                android:text="@string/session_title"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:id="@+id/tv_session_status"
+                                style="@style/TG.Meta"
+                                android:text="@string/session_idle" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tv_session_timer"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dmsans_bold"
+                            android:textColor="@color/green"
+                            android:textSize="20sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/TG.Body"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/session_explainer"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:id="@+id/btn_session"
+                        style="@style/TG.PrimaryButton"
+                        android:layout_marginTop="14dp"
+                        android:contentDescription="@string/session_start">
+
+                        <TextView
+                            android:id="@+id/tv_session_button"
+                            style="@style/TG.PrimaryButtonText"
+                            android:text="@string/session_start" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Weekly chart -->
+                <TextView
+                    style="@style/TG.Eyebrow"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/progress_this_week" />
+
+                <TextView
+                    style="@style/TG.H2"
+                    android:accessibilityHeading="true"
+                    android:text="@string/progress_daily_time" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card_outline"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <com.touchgrass.app.view.WeeklyBarChartView
+                        android:id="@+id/chart_week"
+                        android:layout_width="match_parent"
+                        android:layout_height="150dp" />
+
+                    <TextView
+                        android:id="@+id/tv_chart_summary"
+                        style="@style/TG.Body"
+                        android:layout_marginTop="12dp"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <!-- Achievements -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:gravity="bottom"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/TG.H2"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:accessibilityHeading="true"
+                        android:text="@string/achievements" />
+
+                    <TextView
+                        android:id="@+id/tv_view_all"
+                        style="@style/TG.TextLink"
+                        android:layout_marginEnd="-6dp"
+                        android:text="@string/view_all"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/ll_achievements"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_card_outline"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp" />
+
+                <!-- Recent activity -->
+                <TextView
+                    style="@style/TG.H2"
+                    android:layout_marginTop="24dp"
+                    android:accessibilityHeading="true"
+                    android:text="@string/progress_journey" />
+
+                <LinearLayout
+                    android:id="@+id/ll_activity"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_card_outline"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp" />
+
+                <TextView
+                    android:id="@+id/tv_activity_empty"
+                    style="@style/TG.Body"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/progress_journey_empty"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </ScrollView>
+
+        <include layout="@layout/view_state" />
+    </FrameLayout>
+</LinearLayout>

@@ -15,7 +15,11 @@ export const ACTIVITY_TYPES = [
   'quest_expired',
   'achievement_unlocked',
   'level_up',
+  'outdoor_session_finished',
+  'challenge_joined',
 ] as const;
+export const OUTDOOR_SESSION_STATUSES = ['active', 'finished', 'abandoned'] as const;
+export const CHALLENGE_METRICS = ['quests_completed', 'xp_earned', 'outdoor_minutes'] as const;
 export const CRITERIA_TYPES = [
   'quests_completed',
   'distinct_quests_completed',
@@ -43,6 +47,8 @@ export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 export type CriteriaType = (typeof CRITERIA_TYPES)[number];
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export type NotificationTarget = (typeof NOTIFICATION_TARGETS)[number];
+export type OutdoorSessionStatus = (typeof OUTDOOR_SESSION_STATUSES)[number];
+export type ChallengeMetric = (typeof CHALLENGE_METRICS)[number];
 
 export interface UsersTable {
   id: Generated<string>;
@@ -53,6 +59,7 @@ export interface UsersTable {
   timezone: string;
   avatar_url: string | null;
   status: Generated<'active' | 'disabled'>;
+  weekly_outdoor_goal_minutes: Generated<number>;
   created_at: CreatedAt;
   updated_at: UpdatedAt;
 }
@@ -141,6 +148,7 @@ export interface ActivityEventsTable {
   user_quest_id: string | null;
   quest_id: string | null;
   achievement_id: string | null;
+  challenge_id: ColumnType<string | null, string | null | undefined, string | null>;
   xp_delta: Generated<number>;
   metadata: ColumnType<Record<string, unknown> | null, string | null | undefined, string | null>;
   created_at: CreatedAt;
@@ -158,6 +166,43 @@ export interface NotificationsTable {
   created_at: CreatedAt;
 }
 
+export interface OutdoorSessionsTable {
+  id: Generated<string>;
+  user_id: string;
+  status: Generated<OutdoorSessionStatus>;
+  started_at: Timestamp;
+  ended_at: NullableTimestamp;
+  credited_seconds: number | null;
+  /** 'YYYY-MM-DD' in the user's timezone when the session started. */
+  start_local_date: string;
+  created_at: CreatedAt;
+  updated_at: UpdatedAt;
+}
+
+export interface ChallengesTable {
+  id: Generated<string>;
+  slug: string;
+  title: string;
+  description: string;
+  image_key: Generated<string>;
+  metric: ChallengeMetric;
+  metric_param: string | null;
+  target: number;
+  starts_at: Timestamp;
+  ends_at: Timestamp;
+  is_active: Generated<boolean>;
+  created_at: CreatedAt;
+  updated_at: UpdatedAt;
+}
+
+export interface ChallengeMembershipsTable {
+  challenge_id: string;
+  user_id: string;
+  joined_at: Timestamp;
+  left_at: NullableTimestamp;
+  created_at: CreatedAt;
+}
+
 export interface DB {
   users: UsersTable;
   refresh_tokens: RefreshTokensTable;
@@ -168,6 +213,9 @@ export interface DB {
   user_achievements: UserAchievementsTable;
   activity_events: ActivityEventsTable;
   notifications: NotificationsTable;
+  outdoor_sessions: OutdoorSessionsTable;
+  challenges: ChallengesTable;
+  challenge_memberships: ChallengeMembershipsTable;
 }
 
 export type UserRow = Selectable<UsersTable>;
@@ -177,3 +225,6 @@ export type UserQuestRow = Selectable<UserQuestsTable>;
 export type AchievementRow = Selectable<AchievementsTable>;
 export type NotificationRow = Selectable<NotificationsTable>;
 export type ActivityEventRow = Selectable<ActivityEventsTable>;
+export type OutdoorSessionRow = Selectable<OutdoorSessionsTable>;
+export type ChallengeRow = Selectable<ChallengesTable>;
+export type ChallengeMembershipRow = Selectable<ChallengeMembershipsTable>;

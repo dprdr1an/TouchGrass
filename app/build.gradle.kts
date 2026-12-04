@@ -21,6 +21,12 @@ require(releaseApiBaseUrl.startsWith("https://")) {
     "touchgrass.releaseApiBaseUrl must use https:// (got $releaseApiBaseUrl)"
 }
 
+// Optional Google Maps SDK for Android key (untracked local.properties: MAPS_API_KEY=...).
+// Without it the build still succeeds and Nearby Places shows a list instead of a map.
+// Use an Android-restricted key (package com.touchgrass.app + your signing SHA-1, Maps SDK for
+// Android only). It is NOT the server's Places key, which stays in backend/.env.
+val mapsApiKey = configValue("MAPS_API_KEY") ?: ""
+
 android {
     namespace = "com.touchgrass.app"
     compileSdk = 35
@@ -32,6 +38,8 @@ android {
         versionCode = 2
         versionName = "2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
+        buildConfigField("boolean", "MAPS_ENABLED", mapsApiKey.isNotEmpty().toString())
     }
 
     buildFeatures {
@@ -66,6 +74,9 @@ dependencies {
     implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.8.22"))
     implementation(libs.appcompat)
     implementation(libs.recyclerview)
+    // Map on Nearby Places, used only when MAPS_API_KEY is set. Maps SDK for Android has no
+    // per-load charge for mobile, but a Google Cloud project with billing is needed to create a key.
+    implementation(libs.play.services.maps)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

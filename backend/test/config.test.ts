@@ -54,6 +54,13 @@ describe('loadConfig', () => {
     ).toBe('production');
   });
 
+  it('keeps places off by default and requires a server key for Google', () => {
+    expect(loadConfig({ ...base }).places).toMatchObject({ provider: 'none', googleApiKey: null, includedTypes: ['park', 'hiking_area', 'national_park', 'campground'] });
+    expect(() => loadConfig({ ...base, PLACES_PROVIDER: 'google' })).toThrow(/GOOGLE_PLACES_API_KEY/);
+    expect(loadConfig({ ...base, PLACES_PROVIDER: 'google', GOOGLE_PLACES_API_KEY: 'k' }).places.provider).toBe('google');
+    expect(() => loadConfig({ ...base, PLACES_PROVIDER: 'mapquest' })).toThrow(/PLACES_PROVIDER/);
+  });
+
   it('rejects non-Ed25519 signing keys and long-lived access tokens', () => {
     const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 })
       .privateKey.export({ type: 'pkcs8', format: 'pem' })

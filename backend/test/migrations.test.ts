@@ -18,8 +18,8 @@ describe('migrations', () => {
       select table_name from information_schema.tables
       where table_schema = 'public' and table_type = 'BASE TABLE' order by table_name`.execute(t.db);
     expect(tables.rows.map((r) => r.table_name)).toEqual([
-      'achievements', 'activity_events', 'kysely_migration', 'kysely_migration_lock', 'notifications',
-      'quest_steps', 'quests', 'refresh_tokens', 'user_achievements', 'user_quests', 'users',
+      'achievements', 'activity_events', 'challenge_memberships', 'challenges', 'kysely_migration', 'kysely_migration_lock',
+      'notifications', 'outdoor_sessions', 'quest_steps', 'quests', 'refresh_tokens', 'user_achievements', 'user_quests', 'users',
     ]);
   });
 

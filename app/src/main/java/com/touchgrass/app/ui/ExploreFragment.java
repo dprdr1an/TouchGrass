@@ -74,6 +74,8 @@ public class ExploreFragment extends Fragment {
         rv.setAdapter(adapter);
         state = new StateView(root.findViewById(R.id.state_root), rv, true);
 
+        root.findViewById(R.id.btn_nearby_places).setOnClickListener(v ->
+                startActivity(NearbyPlacesActivity.intent(requireContext())));
         root.findViewById(R.id.btn_filters).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), FiltersActivity.class)));
 

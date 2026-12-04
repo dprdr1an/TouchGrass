@@ -68,6 +68,10 @@ public class HomeFragment extends Fragment {
         root.findViewById(R.id.tv_see_all).setOnClickListener(v -> main().selectTab(MainActivity.TAB_EXPLORE));
         root.findViewById(R.id.avatar_container).setOnClickListener(v -> main().selectTab(MainActivity.TAB_PROFILE));
         root.findViewById(R.id.card_level).setOnClickListener(v -> main().selectTab(MainActivity.TAB_PROFILE));
+        root.findViewById(R.id.card_progress_shortcut).setOnClickListener(v ->
+                startActivity(new android.content.Intent(requireContext(), ProgressActivity.class)));
+        root.findViewById(R.id.card_challenges_shortcut).setOnClickListener(v ->
+                startActivity(ChallengesActivity.intent(requireContext())));
         return root;
     }
 

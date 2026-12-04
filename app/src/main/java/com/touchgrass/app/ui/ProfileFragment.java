@@ -58,6 +58,8 @@ public class ProfileFragment extends Fragment {
         root = inflater.inflate(R.layout.fragment_profile, container, false);
         state = new StateView(root.findViewById(R.id.state_root), root.findViewById(R.id.profile_content));
         root.findViewById(R.id.tv_view_all).setOnClickListener(v -> openAchievements());
+        root.findViewById(R.id.card_progress_link).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), ProgressActivity.class)));
         root.findViewById(R.id.btn_logout).setOnClickListener(v -> logOut());
         root.findViewById(R.id.btn_delete_account).setOnClickListener(v -> confirmDelete());
         return root;

@@ -63,6 +63,10 @@ All configuration comes from environment variables. `.env` is loaded in developm
 | `TRUST_PROXY` | | `false` | `true` only behind a trusted reverse proxy (client IP from `X-Forwarded-For`) |
 | `SEED_ALLOW` | | `false` | The seed command refuses to run unless `true`. It always refuses in production. |
 | `TEST_DATABASE_URL` | | | Tests use this server, which needs CREATE DATABASE rights, instead of a throwaway embedded PostgreSQL |
+| `PLACES_PROVIDER` | | `none` | `none` (nearby search off: `/places/*` answer 503 `PLACES_DISABLED`) or `google` |
+| `GOOGLE_PLACES_API_KEY` | if `google` | | **Server** key for Places API (New). Restrict it to your server IPs and to Places API (New). Never the Android key. |
+| `PLACES_INCLUDED_TYPES` | | `park,hiking_area,national_park,campground` | Place types for "nearby" |
+| `PLACES_RATE_LIMIT_PER_MINUTE` | | `30` | Per-user limit on `/places/*` (protects the paid quota) |
 
 The server **refuses to start** if configuration is missing or invalid and prints every problem at once. Examples: no signing key, a non-Ed25519 key, `JWT_ISSUER`/`JWT_AUDIENCE` missing in production, an access-token TTL over 1 h.
 
@@ -73,7 +77,7 @@ The server **refuses to start** if configuration is missing or invalid and print
 - **Migrations** live in `src/db/migrations/` and are registered in `src/db/migrator.ts`. They are applied in order by `npm run db:migrate` (in production: `node dist/src/db/migrate-cli.js`). History is kept in the `kysely_migration` table.
 - They are **forward-only**: there are no down migrations. To change the schema, add a new migration with the next number. Never edit one that has been applied anywhere. To undo a production migration, restore the backup taken right before it. **Back up before every production migration.**
 - The schema is reproducible from an empty database. The test suite checks this on every run.
-- **Seed** (`npm run db:seed`, needs `SEED_ALLOW=true`, refused in production): upserts the 17 demo quests and 9 badges by slug, so IDs stay stable and re-running is safe. It creates **no users and no passwords**. Place names, distances and availability text are demo data, marked "(demo)" where they look like real places.
+- **Seed** (`npm run db:seed`, needs `SEED_ALLOW=true`, refused in production): upserts the 17 demo quests and 9 badges by slug, so IDs stay stable and re-running is safe. It also upserts 4 community-challenge **definitions** (dates are set relative to the first seed run and never moved on re-runs). It creates **no users, no passwords, no memberships and no participation counts**. Place names, distances and availability text are demo data, marked "(demo)" where they look like real places.
 
 Schema summary (all timestamps `timestamptz` in UTC):
 
@@ -86,8 +90,12 @@ Schema summary (all timestamps `timestamptz` in UTC):
 | `achievements`, `user_achievements` | Badge catalog with machine-readable criteria. `(user, achievement)` primary key. |
 | `activity_events` | Append-only ledger. **Total XP = SUM(`xp_delta`)**. A unique index allows one `quest_completed` event per assignment. |
 | `notifications` | Per-user, `read_at` null = unread |
+| `outdoor_sessions` (migration 0002) | Self-reported sessions: `status` active/finished/abandoned, `started_at`, `ended_at`, `credited_seconds` (0–28,800), frozen `start_local_date`. CHECKs tie status to fields. **Partial unique index: one active session per user.** |
+| `challenges` (0002) | Definitions: unique `slug`, `metric` enum, `metric_param`, `target`, `starts_at` < `ends_at`, `is_active` |
+| `challenge_memberships` (0002) | `(challenge, user)` primary key, `joined_at`, `left_at` (null = member) |
+| | 0002 also adds `users.weekly_outdoor_goal_minutes` (default 120), the activity types `outdoor_session_finished` and `challenge_joined`, and `activity_events.challenge_id`. |
 
-Derived values (XP, level, streak, quest count, offline hours) are **computed from these rows on read**, never stored as counters.
+Derived values (XP, level, streak, quest count, offline hours, weekly outdoor minutes, challenge progress and participant counts) are **computed from these rows on read**, never stored as counters.
 
 ---
 
@@ -116,7 +124,10 @@ npm run build && npm start
   - accept/check-in transaction: replay, concurrency, once-per-day XP, level-up, expiry;
   - streaks across days and timezones;
   - achievement rules;
-  - notification read state.
+  - notification read state;
+  - outdoor sessions: duplicate start/finish, 8 h cap, 12 h abandonment, cross-midnight and timezone week boundaries, other users' sessions;
+  - challenges: join/leave/rejoin idempotency, ended and deactivated challenges, counts from real members only, progress window (activity before joining excluded);
+  - places: disabled provider (503), fake provider, upstream failure (502), rate limit, `no-store`, coordinates never logged.
 - `test/contract.test.ts` validates real responses against `openapi.json` and fails if the committed file is stale.
 
 ---
@@ -146,9 +157,14 @@ Base path `/api/v1`. JSON in and out. Request bodies are limited to 16 KB, and u
 | `EMAIL_TAKEN` | 409 | Register with an existing email |
 | `QUEST_EXPIRED` | 409 | Check-in after the deadline |
 | `QUEST_UNAVAILABLE` | 409 | Accepting a deactivated quest |
+| `SESSION_ABANDONED` | 409 | Finishing an outdoor session that ran over 12 h (closed with 0 credit) |
+| `CHALLENGE_ENDED` | 409 | Joining (as a newcomer) or leaving a challenge that has ended |
+| `CHALLENGE_UNAVAILABLE` | 409 | Joining a deactivated challenge |
 | `PAYLOAD_TOO_LARGE` | 413 | Body over 16 KB |
 | `RATE_LIMITED` | 429 | Too many auth attempts |
+| `PLACES_UPSTREAM_ERROR` | 502 | The places provider failed or timed out (8 s) |
 | `SERVICE_UNAVAILABLE` | 503 | Readiness check: database unreachable |
+| `PLACES_DISABLED` | 503 | No places provider is configured (`PLACES_PROVIDER=none`) |
 | `INTERNAL` | 500 | Unexpected error. Details are only in the server log, under the request ID. |
 
 **Pagination:** list endpoints take `page` (≥ 1, default 1) and `pageSize` (1–50, default 20), and return `{ items, page, pageSize, total }`. `total` is computed by the server for the current filters.
@@ -281,9 +297,43 @@ No body. The client never sends XP. → **200**
 | `GET /me/achievements` | `{ items: [{ id, slug, name, description, iconKey, unlocked, unlockedAt }], unlockedCount, total }` in display order |
 | `GET /me/notifications` | Paginated, newest first, plus `unreadCount`. Item: `{ id, type, title, body, targetType: "quest" \| "user_quest" \| "achievements" \| null, targetId, read, readAt, createdAt }`. Clients format relative times from `createdAt`. |
 | `PATCH /me/notifications/read` | Body `{ "ids": [..] }` marks those (only yours); `{}` marks all. → `{ updated, unreadCount }` |
-| `GET /me/activity` | Paginated ledger, newest first: `{ id, type, xpDelta, createdAt, quest: {id,title} \| null, achievement: {id,name} \| null, level }`. Types: `quest_accepted`, `quest_completed`, `quest_expired`, `achievement_unlocked`, `level_up`. |
+| `GET /me/activity` | Paginated ledger, newest first: `{ id, type, xpDelta, createdAt, quest: {id,title} \| null, achievement: {id,name} \| null, challenge: {id,title} \| null, level, minutes }`. Types: `quest_accepted`, `quest_completed`, `quest_expired`, `achievement_unlocked`, `level_up`, `outdoor_session_finished` (with self-reported `minutes`), `challenge_joined`. |
 
 Notification types: `welcome`, `quest_completed`, `quest_expired`, `achievement_unlocked`, `level_up`. They are generated by the server when those events happen. There are no push notifications and no timed reminders (out of scope; push would need a Firebase project).
+
+### Progress and outdoor sessions (self-reported)
+
+Outdoor time comes **only** from sessions the user starts and stops. It is never inferred from quests, check-ins or XP.
+
+| Endpoint | Behaviour |
+|---|---|
+| `GET /me/progress?period=week[&date=YYYY-MM-DD]` | The ISO week (Mon–Sun, **in the user's timezone**) containing `date` (default: today). Returns `{ period, timezone, start, end, isCurrentWeek, outdoor: { totalMinutes, goalMinutes, goalPercent, sessionsCount, selfReported: true, activeSession }, days[7]: { date, outdoorMinutes, questsCompleted }, achievements: [... , progress: { current, target }], recentActivity[10] }`. Every number is computed from the user's own rows; a new user gets zeros. |
+| `POST /me/outdoor-sessions` | Starts a session → **201**. If one is already running, returns it → **200** (one active session per user, enforced by a partial unique index). |
+| `POST /me/outdoor-sessions/{id}/finish` | Stops it and credits `min(elapsed, 8 h)` → `{ id, status: "finished", startedAt, endedAt, creditedMinutes, localDate, capped }`. Repeating it returns the same result. Another user's ID → 404. Over 12 h → 409 `SESSION_ABANDONED`. |
+| `GET /me/outdoor-sessions` | Paginated history, newest first, plus `active` (the running session or null). |
+
+`PATCH /me` accepts `weeklyOutdoorGoalMinutes` (15–2520, default 120), and `GET /me` returns it.
+
+### Community challenges
+
+Only challenge **definitions** are seeded. Participant counts and progress come from real membership rows and the user's real activity; no users or memberships are seeded.
+
+| Endpoint | Behaviour |
+|---|---|
+| `GET /challenges?status=active\|upcoming\|ended` | Public (bearer optional; with a token each item includes your `membership` and `progress`). Default `active`. Item: `{ id, slug, title, description, imageKey, metric, metricParam, target, goalLabel, startsAt, endsAt, durationDays, status, participantsCount, membership: { joinedAt } \| null, progress: { current, target, percent, completed } \| null }` |
+| `GET /challenges/{id}` | One challenge, same shape. Inactive or unknown → 404. |
+| `GET /me/challenges` | `{ items }` you joined and haven't left; running ones first. |
+| `POST /challenges/{id}/join` | **201** on first join or rejoin, **200** if already a member (idempotent). Ended → 409 `CHALLENGE_ENDED` for newcomers (a member's retry still gets 200). Deactivated → 409 `CHALLENGE_UNAVAILABLE`. |
+| `DELETE /challenges/{id}/join` | Leave → **204**; repeating it is harmless. Ended → 409 `CHALLENGE_ENDED` (history is frozen). |
+
+### Nearby places (optional)
+
+| Endpoint | Behaviour |
+|---|---|
+| `GET /places/nearby?lat&lng[&radius=100..20000, default 3000]` | Outdoor places near a point |
+| `GET /places/search?q=(2–100 chars)[&lat&lng]` | Text search, optionally biased to a point |
+
+Both need a bearer token, are rate-limited per user, and return `{ provider, attribution, items: [{ id, name, address, lat, lng, types, mapsUrl }] }` with `cache-control: no-store`. With `PLACES_PROVIDER=none` they answer **503 `PLACES_DISABLED`**. See [../docs/MAPS_AND_PLACES.md](../docs/MAPS_AND_PLACES.md) for the provider comparison and key setup.
 
 ---
 
@@ -330,6 +380,20 @@ It either fully commits or changes nothing. The ledger's unique index is a secon
 
 **Check-in verification:** honour system. There is no location check or geofence (a known limitation).
 
+**Outdoor sessions:**
+- Self-reported, opt-in, start/stop. One active session per user. Starting twice returns the running session; finishing twice returns the same finished session.
+- Credit is `min(endedAt − startedAt, 8 h)` (`capped: true` when the cap applied).
+- A session left running more than **12 h** is closed as `abandoned` with 0 credit, the next time the user starts or finishes a session, lists sessions or opens progress (no background job).
+- A session counts on the **local date it started** (`start_local_date`, frozen at start), so a session crossing midnight belongs to its start day, and changing timezone later doesn't move history.
+- Weeks are ISO weeks (Monday–Sunday) in the user's timezone. `goalPercent` is not capped at 100.
+
+**Challenges:**
+- Metrics: `quests_completed` (XP-earning completions, optionally of one category), `xp_earned` (from the XP ledger), `outdoor_minutes` (finished sessions).
+- Progress counts only activity in the window **[max(joinedAt, startsAt), min(endsAt, now)]**, inclusive. Activity before joining never counts. Leaving and rejoining keeps the original `joinedAt`.
+- `participantsCount` is the number of members who haven't left. Ended challenges are read-only: no new joins, no leaving.
+
+**Offline hours (existing Profile stat, D5):** still an estimate from quest durations, as before. It is separate from the new self-reported outdoor time and is not used by Progress or challenges. See "Open question" in the root README.
+
 ---
 
 ## Security, privacy and retention
@@ -361,15 +425,16 @@ It either fully commits or changes nothing. The ledger's unique index is a secon
 
 **Data collected:**
 - email, first and last name, timezone, password hash;
-- quest activity and notifications.
+- quest activity and notifications;
+- self-reported outdoor sessions (start/stop times only) and challenge memberships.
 
 **Not collected:**
 - **the birthday entered on the Android sign-up screen**, which is checked on the device and never sent (D6);
-- location;
+- location: nearby-search coordinates are forwarded to the provider for that one request and are **never stored or logged** (the request logger drops the query string of `/places/*`);
 - device identifiers.
 
 **Retention and deletion:**
-- `DELETE /me` hard-deletes the account and all owned rows immediately.
+- `DELETE /me` hard-deletes the account and all owned rows immediately, including outdoor sessions and challenge memberships.
 - Revoked and expired refresh-token rows stay until the account is deleted. A periodic purge (`DELETE FROM refresh_tokens WHERE expires_at < now() - interval '7 days'`) is recommended in production.
 - Backups follow your hosting provider's retention.
 
@@ -388,3 +453,4 @@ Nothing is deployed by this repository. To run it in production you need to prov
 - [ ] **Do not** run the seed against production. Load the real quest catalog through a reviewed migration or admin process.
 - [ ] Set the Android release `touchgrass.apiBaseUrl` to the HTTPS URL (see the root README).
 - [ ] Single instance, or move rate limiting to a shared store before scaling out.
+- [ ] Optional nearby search: a **server-restricted** Places API (New) key in your secret manager, `PLACES_PROVIDER=google`, and a billing budget alert. Leave `PLACES_PROVIDER=none` to keep it off.

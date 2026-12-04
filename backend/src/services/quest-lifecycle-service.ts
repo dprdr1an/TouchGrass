@@ -32,7 +32,7 @@ const EXPIRE_ORDER: Record<UserQuestStatus, 'due_at' | 'completed_at' | 'expired
  * The server decides deadlines, XP, streaks and unlocks; the client only names which
  * assignment it is checking in.
  */
-export class ProgressService {
+export class QuestLifecycleService {
   constructor(private readonly ctx: AppContext) {}
 
   /**

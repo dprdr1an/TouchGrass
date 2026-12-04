@@ -15,15 +15,24 @@ import { registerMeRoutes } from './routes/me.js';
 import { registerQuestRoutes } from './routes/quests.js';
 import { registerMyQuestRoutes } from './routes/my-quests.js';
 import { registerMeFeedRoutes } from './routes/me-feed.js';
+import { registerProgressRoutes } from './routes/progress.js';
+import { registerChallengeRoutes } from './routes/challenges.js';
+import { registerPlacesRoutes } from './routes/places.js';
+import { createPlacesProvider, type PlacesProvider } from './places/index.js';
+import { OutdoorService } from './services/outdoor-service.js';
+import { WeeklyProgressService } from './services/weekly-progress-service.js';
+import { ChallengeService } from './services/challenge-service.js';
 import { AuthService } from './services/auth-service.js';
 import { QuestService } from './services/quest-service.js';
-import { ProgressService } from './services/progress-service.js';
+import { QuestLifecycleService } from './services/quest-lifecycle-service.js';
 
 export interface AppDeps {
   config: Config;
   db: Database;
   /** Injectable clock so date-boundary rules (streaks, expiry) are testable. */
   clock?: () => Date;
+  /** Override the configured places provider (tests use a fake; no network). */
+  placesProvider?: PlacesProvider;
 }
 
 export interface AppContext {
@@ -45,6 +54,14 @@ export const REDACT_PATHS = [
   '*.token',
 ];
 
+/**
+ * Request URLs as logged. Place searches carry the user's location or search text in the
+ * query string, so for /places routes only the path is logged.
+ */
+export function loggableUrl(url: string): string {
+  return url.startsWith('/api/v1/places') ? url.split('?')[0]! : url;
+}
+
 function envelope(requestId: string, code: ErrorEnvelope['error']['code'], message: string, details?: ErrorDetail[]): ErrorEnvelope {
   return { error: details && details.length > 0 ? { code, message, details } : { code, message }, requestId };
 }
@@ -57,7 +74,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     logger:
       config.logLevel === 'silent'
         ? false
-        : { level: config.logLevel, redact: { paths: REDACT_PATHS, censor: '[redacted]' } },
+        : {
+            level: config.logLevel,
+            redact: { paths: REDACT_PATHS, censor: '[redacted]' },
+            serializers: {
+              req: (req: { method: string; url: string; hostname?: string; ip?: string }) => ({
+                method: req.method,
+                url: loggableUrl(req.url),
+                hostname: req.hostname,
+                remoteAddress: req.ip,
+              }),
+            },
+          },
     genReqId: () => randomUUID(),
     requestIdHeader: false, // never trust a client-supplied request id
     bodyLimit: 16 * 1024,
@@ -140,8 +168,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerAuthRoutes(app, ctx, auth);
   registerMeRoutes(app, ctx, auth);
   registerQuestRoutes(app, ctx, new QuestService(ctx));
-  registerMyQuestRoutes(app, ctx, new ProgressService(ctx));
+  registerMyQuestRoutes(app, ctx, new QuestLifecycleService(ctx));
   registerMeFeedRoutes(app, ctx);
+  const outdoor = new OutdoorService(ctx);
+  registerProgressRoutes(app, ctx, outdoor, new WeeklyProgressService(ctx, outdoor));
+  registerChallengeRoutes(app, ctx, new ChallengeService(ctx));
+  registerPlacesRoutes(app, ctx, deps.placesProvider ?? createPlacesProvider(config.places));
 
   return app;
 }

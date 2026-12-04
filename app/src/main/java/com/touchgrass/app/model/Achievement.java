@@ -10,8 +10,17 @@ public final class Achievement {
     private final String description;
     private final String iconKey;
     private final Instant unlockedAt;
+    private final int progressCurrent;
+    private final int progressTarget;
 
     public Achievement(String id, String slug, String name, String description, String iconKey, Instant unlockedAt) {
+        this(id, slug, name, description, iconKey, unlockedAt, -1, -1);
+    }
+
+    public Achievement(String id, String slug, String name, String description, String iconKey, Instant unlockedAt,
+                       int progressCurrent, int progressTarget) {
+        this.progressCurrent = progressCurrent;
+        this.progressTarget = progressTarget;
         this.id = id;
         this.slug = slug;
         this.name = name;
@@ -28,4 +37,8 @@ public final class Achievement {
     /** Null while locked. */
     public Instant getUnlockedAt() { return unlockedAt; }
     public boolean isUnlocked() { return unlockedAt != null; }
+    /** True when the server reported progress toward the badge. */
+    public boolean hasProgress() { return progressTarget > 0; }
+    public int getProgressCurrent() { return progressCurrent; }
+    public int getProgressTarget() { return progressTarget; }
 }

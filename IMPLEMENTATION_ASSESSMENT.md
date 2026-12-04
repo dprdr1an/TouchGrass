@@ -273,3 +273,48 @@ Full request/response examples, validation and error cases go in `backend/README
 
 Nothing has been deployed or published.
 
+
+## 11. Progress, Community Challenges and Maps (2026-12-04)
+
+**What existed:**
+- Home, Explore, My Quests, Profile, Achievements and Notifications on the API.
+- An activity ledger and badge rules.
+- The Profile "Offline hours" estimate (D5, from quest durations).
+- No outdoor-time tracking, challenges, maps or location permission.
+
+**What was added (within the existing architecture):**
+- **Backend:**
+  - Migration `0002_progress_challenges`: `outdoor_sessions`, `challenges`, `challenge_memberships`, `users.weekly_outdoor_goal_minutes`, two activity types, and `activity_events.challenge_id`.
+  - Services `OutdoorService`, `WeeklyProgressService` and `ChallengeService`.
+  - A `PlacesProvider` interface: Google Places API (New), disabled (503) and a test fake.
+  - Routes under `/me/progress`, `/me/outdoor-sessions`, `/challenges`, `/me/challenges` and `/places`.
+  - OpenAPI regenerated and fixtures exported.
+  - The quest lifecycle service was renamed `QuestLifecycleService`; its behaviour is unchanged.
+- **Android:**
+  - Models, `JsonMapper` parsers and the `ProgressRepository`, `ChallengeRepository` and `PlacesRepository` interfaces with remote implementations.
+  - `LocationSource` (platform `LocationManager`, one fix) and `PermissionFlow`.
+  - `PlaceMapRenderer` (`GoogleMapRenderer` only when `MAPS_API_KEY` is set).
+  - Screens `ProgressActivity`, `ChallengesActivity`, `ChallengeDetailActivity` and `NearbyPlacesActivity`.
+  - Entry points on Home, Profile and Explore.
+  - `ACCESS_COARSE_LOCATION`, the `play-services-maps` 19.2.0 dependency, and the Maps key via `manifestPlaceholders` plus `BuildConfig.MAPS_ENABLED`.
+
+**Rules kept from the brief:**
+- Outdoor time is self-reported only.
+- No made-up progress: a new user sees zeros.
+- Only challenge definitions are seeded.
+- Location is requested only on tap, never stored and never logged.
+- No background location.
+- No provider data is cached (`no-store`).
+- Place discovery does not touch check-ins.
+- No keys in source.
+- Nothing paid is enabled by default (`PLACES_PROVIDER=none`).
+
+**Verification here:**
+- Backend `npm run check`: typecheck ✅, lint ✅, **154/154 tests** ✅ (15 files).
+- Android main sources compile against `android.jar` (API 35) with stand-ins for AndroidX and Maps classes: 0 errors.
+- **57/57** Android JVM unit tests pass.
+- The 15 instrumented tests compile against stand-ins. They were **not run**.
+
+**Owner must run:** `./gradlew assembleDebug lintDebug testDebugUnitTest connectedDebugAndroidTest`. Gradle, aapt2 and lint were not run in this environment. The previous version built in Android Studio on the owner's machine; this one adds the `play-services-maps` download.
+
+**Open question:** keep, relabel or replace the Profile "Offline" stat (D5)? It is quest-duration based, which the new brief disallows for outdoor time. It was left unchanged and flagged in the README.

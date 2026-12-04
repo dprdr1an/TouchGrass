@@ -29,7 +29,14 @@ describe('Android API fixtures', () => {
   const captured: Record<string, unknown> = {};
 
   beforeAll(async () => {
-    t = await createTestApp({ now: new Date('2026-03-02T02:00:00Z') });
+    // Places use a fake provider: fixtures must never contain real provider data.
+    const fakePlaces = {
+      name: 'fake',
+      attribution: 'Google Maps',
+      nearby: async () => [{ id: 'fixture-place-1', name: 'Sample Park (fixture)', address: '1 Example Rd', lat: 14.6, lng: 121.0, types: ['park'], mapsUrl: null }],
+      search: async () => [],
+    };
+    t = await createTestApp({ now: new Date('2026-03-02T02:00:00Z'), placesProvider: fakePlaces });
     const inject = (method: string, url: string, payload?: object, headers?: Record<string, string>) =>
       t.app.inject({ method: method as 'GET', url, payload, headers });
 
@@ -50,6 +57,20 @@ describe('Android API fixtures', () => {
     captured['me_notifications'] = (await inject('GET', '/api/v1/me/notifications', undefined, headers)).json();
     captured['me_notifications_read'] = (await inject('PATCH', '/api/v1/me/notifications/read', {}, headers)).json();
     captured['me_activity'] = (await inject('GET', '/api/v1/me/activity', undefined, headers)).json();
+    captured['me_progress_empty'] = (await inject('GET', '/api/v1/me/progress?date=2026-02-23', undefined, headers)).json();
+    const started = await inject('POST', '/api/v1/me/outdoor-sessions', undefined, headers);
+    captured['outdoor_session_started'] = started.json();
+    t.clock.now = new Date('2026-03-02T02:10:00Z'); // 10-minute session (token still valid)
+    captured['outdoor_session_finished'] = (await inject('POST', `/api/v1/me/outdoor-sessions/${started.json().id}/finish`, undefined, headers)).json();
+    await inject('POST', '/api/v1/me/outdoor-sessions', undefined, headers); // leave one running
+    captured['me_progress'] = (await inject('GET', '/api/v1/me/progress', undefined, headers)).json();
+    captured['outdoor_sessions'] = (await inject('GET', '/api/v1/me/outdoor-sessions', undefined, headers)).json();
+    const challenges = await inject('GET', '/api/v1/challenges?status=active', undefined, headers);
+    const trail = challenges.json().items.find((c: { slug: string }) => c.slug === 'trail-explorer');
+    captured['challenge_join'] = (await inject('POST', `/api/v1/challenges/${trail.id}/join`, undefined, headers)).json();
+    captured['challenges_active'] = (await inject('GET', '/api/v1/challenges?status=active', undefined, headers)).json();
+    captured['me_challenges'] = (await inject('GET', '/api/v1/me/challenges', undefined, headers)).json();
+    captured['places_nearby'] = (await inject('GET', '/api/v1/places/nearby?lat=14.6&lng=121', undefined, headers)).json();
     captured['error_validation'] = (await inject('POST', '/api/v1/auth/register', { firstName: 'A', email: 'nope', password: 'short', timezone: 'UTC' })).json();
     captured['error_unauthorized'] = (await inject('GET', '/api/v1/me')).json();
   });
