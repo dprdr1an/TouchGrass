@@ -122,6 +122,8 @@ describe('API contract', () => {
     expectMatches('/api/v1/challenges/{challengeId}/join', 'delete', await inject('DELETE', `/api/v1/challenges/${challengeId}/join`, { headers }));
     expectMatches('/api/v1/places/nearby', 'get', await inject('GET', '/api/v1/places/nearby?lat=14.6&lng=121', { headers }));
     expectMatches('/api/v1/places/search', 'get', await inject('GET', '/api/v1/places/search?q=park', { headers }));
+    expectMatches('/api/v1/places/area', 'get', await inject('GET', '/api/v1/places/area?south=14.5&west=120.9&north=14.6&east=121', { headers }));
+    expectMatches('/api/v1/places/status', 'get', await inject('GET', '/api/v1/places/status', { headers }));
 
     expectMatches('/api/v1/auth/logout', 'post', await inject('POST', '/api/v1/auth/logout', { headers, payload: { refreshToken: refreshed.json().tokens.refreshToken } }));
 

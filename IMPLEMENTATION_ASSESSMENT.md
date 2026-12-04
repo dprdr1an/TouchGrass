@@ -350,3 +350,37 @@ Nothing has been deployed or published.
 - **66/66** JVM unit tests pass.
 - The 20 instrumented tests were not run (they need an emulator).
 - Gradle, aapt2 and lint were not run here.
+
+## 13. Free OpenStreetMap map and places option (2026-12-04)
+
+**Before:** place search worked only with Google (`google`) or not at all (`none`). The map was the Google Maps SDK, shown only with an Android key. The owner's `.env` selects `google` with a placeholder key, so the screen said setup needs attention.
+
+**Added (Option 1, no keys or billing):**
+- **Backend `PLACES_PROVIDER=osm`:** an Overpass-backed `PlacesProvider` (`src/places/overpass.ts`).
+  - Searches parks, gardens, nature reserves, national parks, trailheads, hiking routes, beaches, campgrounds and picnic sites.
+  - Covers nodes, ways and relations, with centres for ways and relations.
+  - Always bounded: a radius up to 10 km, or a box up to 0.25° per side.
+  - The user's name filter is allowlisted and escaped, and never builds query syntax.
+  - Safeguards: an identifying User-Agent built from the **required** `OSM_CONTACT` (placeholder → "misconfigured", no requests), a timeout, a 2 MB response cap, one request at a time with a short queue, backoff, a daily budget (default 100, following the "divide by 100" guidance for regular use), and a 1-hour in-memory LRU cache. Only `OVERPASS_URL` is ever called (no fan-out).
+  - New errors: `PLACES_BUSY` 503 (+ `Retry-After`), `PLACES_TIMEOUT` 504, `PLACES_AREA_REQUIRED` 400, `PLACES_AREA_TOO_LARGE` 400.
+  - New endpoint: `GET /places/area` (visible map box). Status gains `attributionUrl` and `requiresArea`.
+  - Google gained `area()` with a `locationRestriction` rectangle. The `none` behaviour is unchanged.
+- **Android:** MapLibre Native `11.13.5` (OpenGL ES, compatible with AGP 8.10.1, compileSdk 35, Java 11, minSdk 26) with OpenFreeMap's `liberty` style.
+  - The renderer follows the provider: OSM → MapLibre; Google → a Google map only with `MAPS_API_KEY`, otherwise a list. Google results never go on the OpenFreeMap map.
+  - **Search this area** (no location needed), name search within the visible map, markers in sync with an accessible result list (selection highlights both, centres the map and is announced), and a separate **Open** button per result.
+  - Persistent credits under the map, with MapLibre's attribution button and logo left on. The results list shows "© OpenStreetMap contributors", linked to the ODbL copyright page.
+  - Lifecycle is forwarded in full (start/resume/pause/stop/low-memory/save/destroy), including catch-up when the map attaches after the status call. The renderer drops its listeners and views in `onDestroy`.
+  - No automatic retries. Busy and timeout get their own messages.
+  - Location is unchanged: approximate, foreground, on tap, one fix, no background access.
+  - Map style URL and default position are configurable in `local.properties` (`touchgrass.mapStyleUrl`, `touchgrass.mapDefaultLat`, `touchgrass.mapDefaultLng`). The build rejects `tile.openstreetmap.org`.
+
+**Verification:**
+- Backend `npm run check`: typecheck, lint and **186/186 tests** (16 files). Overpass is always mocked (`test/overpass.test.ts`). OpenAPI is regenerated and fixtures re-exported.
+- Android main, unit-test and instrumented-test sources compile against `android.jar` and stand-ins for AndroidX, Google Maps and MapLibre. The MapLibre stand-ins mirror the 11.x API, because Maven Central is unreachable here.
+- **88/88** JVM unit tests pass.
+- The 32 instrumented tests (12 new, using a fake map renderer) were **not run**: they need an emulator.
+- Gradle, aapt2, lint and a real MapLibre render were **not run here**.
+
+**Owner must:**
+1. Set `PLACES_PROVIDER=osm` and a real `OSM_CONTACT` in `backend/.env`, then restart the API.
+2. Run `./gradlew assembleDebug testDebugUnitTest connectedDebugAndroidTest` (the first build downloads MapLibre).

@@ -82,6 +82,20 @@ public class RemoteProgressChallengePlacesTest {
     }
 
     @Test
+    public void places_areaSendsTheVisibleBoxRoundedAndAnOptionalName() throws Exception {
+        FakeTransport t = new FakeTransport(r -> FakeTransport.json(200, Fixtures.text("places_area")));
+        RemotePlacesRepository repo = new RemotePlacesRepository(api(t));
+        com.touchgrass.app.model.PlacesResult r = repo.area(
+                new com.touchgrass.app.model.MapArea(14.551234, 120.971234, 14.601234, 121.021234), null);
+        assertEquals(BASE + "api/v1/places/area?south=14.5512&west=120.9712&north=14.6012&east=121.0212",
+                t.requests.get(0).url);
+        assertEquals("osm:way/1001", r.getItems().get(0).getId());
+        repo.area(new com.touchgrass.app.model.MapArea(14.55, 120.97, 14.6, 121.02), "luneta park");
+        assertEquals(BASE + "api/v1/places/area?south=14.5500&west=120.9700&north=14.6000&east=121.0200&q=luneta%20park",
+                t.requests.get(1).url);
+    }
+
+    @Test
     public void places_statusAsksTheServer() throws Exception {
         FakeTransport t = new FakeTransport(r -> FakeTransport.json(200, Fixtures.text("places_status")));
         assertTrue(new RemotePlacesRepository(api(t)).status().isEnabled());

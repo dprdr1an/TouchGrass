@@ -1,0 +1,18 @@
+{
+  "provider": "fake",
+  "attribution": "© OpenStreetMap contributors",
+  "attributionUrl": "https://www.openstreetmap.org/copyright",
+  "items": [
+    {
+      "id": "osm:way/1001",
+      "name": "Sample Garden (fixture)",
+      "address": null,
+      "lat": 14.58,
+      "lng": 120.98,
+      "types": [
+        "garden"
+      ],
+      "mapsUrl": "https://www.openstreetmap.org/way/1001"
+    }
+  ]
+}

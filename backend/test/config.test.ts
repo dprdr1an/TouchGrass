@@ -61,6 +61,25 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...base, PLACES_PROVIDER: 'mapquest' })).toThrow(/PLACES_PROVIDER/);
   });
 
+  it('configures OpenStreetMap search without any key, with safe Overpass defaults', () => {
+    const osm = loadConfig({ ...base, PLACES_PROVIDER: 'osm', OSM_CONTACT: 'owner@touchgrass.test' }).places;
+    expect(osm.provider).toBe('osm');
+    expect(osm.googleApiKey).toBeNull();
+    expect(osm.overpass).toEqual({
+      url: 'https://overpass-api.de/api/interpreter',
+      contact: 'owner@touchgrass.test',
+      cacheTtlSeconds: 3600,
+      maxRequestsPerDay: 100,
+      timeoutSeconds: 25,
+    });
+    // The .env.example placeholder counts as "no contact" (search is then reported misconfigured).
+    expect(loadConfig({ ...base, PLACES_PROVIDER: 'osm', OSM_CONTACT: 'replace-with-your-email-or-project-url' }).places.overpass.contact).toBeNull();
+    expect(loadConfig({ ...base, PLACES_PROVIDER: 'osm' }).places.overpass.contact).toBeNull();
+    expect(() => loadConfig({ ...base, PLACES_PROVIDER: 'osm', OVERPASS_URL: 'http://overpass.local/api' })).toThrow(/OVERPASS_URL/);
+    expect(() => loadConfig({ ...base, OVERPASS_MAX_REQUESTS_PER_DAY: '0' })).toThrow(/OVERPASS_MAX_REQUESTS_PER_DAY/);
+    expect(() => loadConfig({ ...base, OVERPASS_TIMEOUT_SECONDS: '600' })).toThrow(/OVERPASS_TIMEOUT_SECONDS/);
+  });
+
   it('rejects non-Ed25519 signing keys and long-lived access tokens', () => {
     const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 })
       .privateKey.export({ type: 'pkcs8', format: 'pem' })

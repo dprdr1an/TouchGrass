@@ -121,7 +121,8 @@ public class ProgressChallengesMapperTest {
     @Test
     public void places_mapItemsAndAttribution() throws Exception {
         PlacesResult r = JsonMapper.places(Fixtures.json("places_nearby"));
-        assertEquals("Google Maps", r.getAttribution());
+        assertEquals("© OpenStreetMap contributors", r.getAttribution());
+        assertEquals("https://www.openstreetmap.org/copyright", r.getAttributionUrl());
         assertEquals(1, r.getItems().size());
         assertEquals("Sample Park (fixture)", r.getItems().get(0).getName());
         assertEquals(14.6, r.getItems().get(0).getLat(), 1e-9);
@@ -132,7 +133,10 @@ public class ProgressChallengesMapperTest {
     public void placesStatus_mapsEnabledAndAttribution() throws Exception {
         com.touchgrass.app.model.PlacesStatus s = JsonMapper.placesStatus(Fixtures.json("places_status"));
         assertTrue(s.isEnabled());
-        assertEquals("Google Maps", s.getAttribution());
+        assertEquals("© OpenStreetMap contributors", s.getAttribution());
+        assertEquals("https://www.openstreetmap.org/copyright", s.getAttributionUrl());
+        assertTrue(s.requiresArea());
+        assertEquals("fake", s.getProvider());
         assertFalse(JsonMapper.placesStatus(new JSONObject("{\"enabled\":false,\"provider\":\"none\",\"attribution\":\"\"}")).isEnabled());
         com.touchgrass.app.model.PlacesStatus off = JsonMapper.placesStatus(
                 new JSONObject("{\"enabled\":false,\"provider\":\"none\",\"attribution\":\"\",\"reason\":\"disabled\"}"));
@@ -141,6 +145,28 @@ public class ProgressChallengesMapperTest {
                 new JSONObject("{\"enabled\":false,\"provider\":\"google\",\"attribution\":\"\",\"reason\":\"misconfigured\"}"));
         assertTrue(bad.isMisconfigured());
         assertFalse(bad.isEnabled());
+    }
+
+    @Test
+    public void placesArea_mapsOsmWaysWithCentresAndLinks() throws Exception {
+        PlacesResult r = JsonMapper.places(Fixtures.json("places_area"));
+        assertEquals(1, r.getItems().size());
+        assertEquals("osm:way/1001", r.getItems().get(0).getId());
+        assertEquals("Sample Garden (fixture)", r.getItems().get(0).getName());
+        assertNull(r.getItems().get(0).getAddress());
+        assertEquals(14.58, r.getItems().get(0).getLat(), 1e-9);
+        assertEquals("https://www.openstreetmap.org/way/1001", r.getItems().get(0).getMapsUrl());
+        assertEquals("© OpenStreetMap contributors", r.getAttribution());
+    }
+
+    @Test
+    public void placesStatus_olderServersWithoutNewFieldsStillMap() throws Exception {
+        com.touchgrass.app.model.PlacesStatus s = JsonMapper.placesStatus(
+                new JSONObject("{\"enabled\":true,\"provider\":\"google\",\"attribution\":\"Google Maps\"}"));
+        assertTrue(s.isEnabled());
+        assertFalse(s.requiresArea());
+        assertNull(s.getAttributionUrl());
+        assertEquals("google", s.getProvider());
     }
 
     @Test(expected = ApiException.class)

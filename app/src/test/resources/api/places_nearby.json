@@ -1,6 +1,7 @@
 {
   "provider": "fake",
-  "attribution": "Google Maps",
+  "attribution": "© OpenStreetMap contributors",
+  "attributionUrl": "https://www.openstreetmap.org/copyright",
   "items": [
     {
       "id": "fixture-place-1",

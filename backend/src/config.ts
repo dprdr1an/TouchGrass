@@ -11,10 +11,29 @@ export interface JwtConfig {
   refreshTtlSeconds: number;
 }
 
-export type PlacesProviderName = 'none' | 'google';
+export type PlacesProviderName = 'none' | 'google' | 'osm';
+
+/** OpenStreetMap search through an Overpass API instance (PLACES_PROVIDER=osm). No key needed. */
+export interface OverpassConfig {
+  /** Interpreter endpoint, e.g. https://overpass-api.de/api/interpreter */
+  url: string;
+  /**
+   * Maintainer contact (email or URL) put in the User-Agent, as the public instances ask apps to
+   * identify themselves. Null when unset or still the .env.example placeholder: search is then
+   * reported as "misconfigured" and no request is sent.
+   */
+  contact: string | null;
+  /** How long identical searches are answered from memory (seconds). */
+  cacheTtlSeconds: number;
+  /** Server-wide cap on Overpass requests per UTC day (cache hits don't count). */
+  maxRequestsPerDay: number;
+  /** Client-side timeout per Overpass request (seconds); the query's own [timeout] is a bit lower. */
+  timeoutSeconds: number;
+}
 
 export interface PlacesConfig {
   provider: PlacesProviderName;
+  overpass: OverpassConfig;
   /** Server-side key (restrict it by IP and to Places API (New)). Never sent to clients. */
   googleApiKey: string | null;
   /** Place types used for "nearby" (Places API (New) Table A types). */
@@ -114,7 +133,29 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
 
   const placesProvider = (env.PLACES_PROVIDER ?? 'none') as PlacesProviderName;
-  if (!['none', 'google'].includes(placesProvider)) problems.push('PLACES_PROVIDER must be none or google');
+  if (!['none', 'google', 'osm'].includes(placesProvider)) problems.push('PLACES_PROVIDER must be none, google or osm');
+  const overpassUrl = env.OVERPASS_URL?.trim() || DEFAULT_OVERPASS_URL;
+  if (!isHttpsUrl(overpassUrl)) problems.push('OVERPASS_URL must be an https:// URL');
+  const osmContactRaw = env.OSM_CONTACT?.trim() ?? '';
+  const osmContact = isPlaceholderContact(osmContactRaw) ? null : osmContactRaw;
+  if (osmContact !== null && (osmContact.length > 200 || /[\r\n]/.test(osmContact))) {
+    problems.push('OSM_CONTACT must be a single line (an email address or URL)');
+  }
+  // Parks and trails rarely change, so an hour of caching saves a lot of public Overpass load.
+  const overpassCacheTtl = Number(env.OVERPASS_CACHE_TTL_SECONDS ?? 3600);
+  if (!Number.isInteger(overpassCacheTtl) || overpassCacheTtl < 0 || overpassCacheTtl > 86400) {
+    problems.push('OVERPASS_CACHE_TTL_SECONDS must be an integer from 0 to 86400');
+  }
+  // Default follows the main instance's guidance for regular, automated use: about 100 queries a day
+  // (its one-off limit of 10,000 divided by 100), counted across all of this app's users.
+  const overpassPerDay = Number(env.OVERPASS_MAX_REQUESTS_PER_DAY ?? 100);
+  if (!Number.isInteger(overpassPerDay) || overpassPerDay < 1 || overpassPerDay > 10000) {
+    problems.push('OVERPASS_MAX_REQUESTS_PER_DAY must be an integer from 1 to 10000');
+  }
+  const overpassTimeout = Number(env.OVERPASS_TIMEOUT_SECONDS ?? 25);
+  if (!Number.isInteger(overpassTimeout) || overpassTimeout < 5 || overpassTimeout > 120) {
+    problems.push('OVERPASS_TIMEOUT_SECONDS must be an integer from 5 to 120');
+  }
   const googleApiKey = env.GOOGLE_PLACES_API_KEY?.trim() || null;
   if (placesProvider === 'google' && !googleApiKey) {
     problems.push('GOOGLE_PLACES_API_KEY is required when PLACES_PROVIDER=google');
@@ -149,11 +190,34 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     trustProxy: env.TRUST_PROXY === 'true',
     places: {
       provider: placesProvider,
+      overpass: {
+        url: overpassUrl,
+        contact: osmContact,
+        cacheTtlSeconds: overpassCacheTtl,
+        maxRequestsPerDay: overpassPerDay,
+        timeoutSeconds: overpassTimeout,
+      },
       googleApiKey,
       includedTypes,
       perUserPerMinute: placesPerMinute,
     },
   };
+}
+
+/** Main public instance, run by FOSSGIS (see the Overpass API page on the OSM wiki). */
+export const DEFAULT_OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/** Empty, or the .env.example placeholder, means "no contact configured". */
+export function isPlaceholderContact(value: string): boolean {
+  return value === '' || /replace|example\.(com|org)|your[-_ ]?(email|contact)|^changeme$/i.test(value);
 }
 
 /** Loads ./.env into process.env (existing variables win). Used by CLIs and the server only. */

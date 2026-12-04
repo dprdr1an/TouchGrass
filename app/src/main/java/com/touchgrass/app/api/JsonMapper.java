@@ -295,7 +295,8 @@ public final class JsonMapper {
             // Older servers send no "reason": treat "not enabled" as switched off.
             String reason = root.isNull("reason") ? null : root.optString("reason", null);
             if (!enabled && reason == null) reason = PlacesStatus.REASON_DISABLED;
-            return new PlacesStatus(enabled, root.optString("attribution", ""), enabled ? null : reason);
+            return new PlacesStatus(enabled, root.optString("provider", "none"), root.optString("attribution", ""),
+                    strOrNull(root, "attributionUrl"), root.optBoolean("requiresArea", false), enabled ? null : reason);
         });
     }
 
@@ -308,7 +309,8 @@ public final class JsonMapper {
                 list.add(new Place(str(p, "id"), str(p, "name"), strOrNull(p, "address"), p.getDouble("lat"),
                         p.getDouble("lng"), strOrNull(p, "mapsUrl")));
             }
-            return new PlacesResult(str(root, "attribution"), Collections.unmodifiableList(list));
+            return new PlacesResult(str(root, "attribution"), strOrNull(root, "attributionUrl"),
+                    Collections.unmodifiableList(list));
         });
     }
 }

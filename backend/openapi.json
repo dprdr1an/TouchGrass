@@ -3542,6 +3542,8 @@
                     "enabled",
                     "provider",
                     "attribution",
+                    "attributionUrl",
+                    "requiresArea",
                     "reason"
                   ],
                   "properties": {
@@ -3554,6 +3556,20 @@
                     "attribution": {
                       "type": "string",
                       "description": "Show next to results; empty when disabled"
+                    },
+                    "attributionUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "requiresArea": {
+                      "type": "boolean",
+                      "description": "True when name search needs a map area or location (OSM). The app then searches the visible map."
                     },
                     "reason": {
                       "anyOf": [
@@ -3648,6 +3664,7 @@
                   "required": [
                     "provider",
                     "attribution",
+                    "attributionUrl",
                     "items"
                   ],
                   "properties": {
@@ -3657,6 +3674,17 @@
                     "attribution": {
                       "type": "string",
                       "description": "Show this next to the results (provider terms)"
+                    },
+                    "attributionUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Licence/terms link for the attribution"
                     },
                     "items": {
                       "type": "array",
@@ -3718,6 +3746,16 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
           }
         }
       }
@@ -3728,7 +3766,7 @@
         "tags": [
           "places"
         ],
-        "description": "Optional lat/lng bias results toward a point. 503 PLACES_DISABLED when no provider is configured.",
+        "description": "Optional lat/lng bias results toward a point. With PLACES_PROVIDER=osm a point is required (400 PLACES_AREA_REQUIRED otherwise): OpenStreetMap search here is not a global geocoder.",
         "parameters": [
           {
             "schema": {
@@ -3776,6 +3814,7 @@
                   "required": [
                     "provider",
                     "attribution",
+                    "attributionUrl",
                     "items"
                   ],
                   "properties": {
@@ -3785,6 +3824,17 @@
                     "attribution": {
                       "type": "string",
                       "description": "Show this next to the results (provider terms)"
+                    },
+                    "attributionUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Licence/terms link for the attribution"
                     },
                     "items": {
                       "type": "array",
@@ -3838,6 +3888,186 @@
             }
           },
           "503": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/places/area": {
+      "get": {
+        "summary": "Outdoor places inside the visible map area (\"Search this area\")",
+        "tags": [
+          "places"
+        ],
+        "description": "Works without device location. The box may be at most 0.25° on each side (400 PLACES_AREA_TOO_LARGE). Optional q filters by name inside the box.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "in": "query",
+            "name": "south",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "in": "query",
+            "name": "west",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "in": "query",
+            "name": "north",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "in": "query",
+            "name": "east",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "provider",
+                    "attribution",
+                    "attributionUrl",
+                    "items"
+                  ],
+                  "properties": {
+                    "provider": {
+                      "type": "string"
+                    },
+                    "attribution": {
+                      "type": "string",
+                      "description": "Show this next to the results (provider terms)"
+                    },
+                    "attributionUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Licence/terms link for the attribution"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Place"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "504": {
             "description": "Every non-2xx response uses this shape.",
             "content": {
               "application/json": {

@@ -1,10 +1,11 @@
 /**
  * Provider-neutral place search. Screens and routes depend only on this interface, so a
- * different provider (Mapbox, Foursquare, a self-hosted OSM geocoder) can be swapped in by
- * adding one implementation.
+ * different provider can be swapped in by adding one implementation.
  *
- * Results are passed straight through to the caller. They are never stored or cached
- * (Google's Places terms only exempt place IDs from caching restrictions).
+ * Storage rules differ per provider: Google results are passed straight through and never
+ * cached (Google's Places terms only exempt place IDs); OpenStreetMap results may be cached
+ * briefly in memory (ODbL data, attributed to OpenStreetMap contributors). Nothing is written
+ * to the database.
  */
 export interface Place {
   /** Provider's place ID (Google place IDs may be stored; nothing else is). */
@@ -33,6 +34,17 @@ export interface TextQuery {
   maxResults: number;
 }
 
+/** A map viewport ("Search this area"). Degrees; south < north, west < east (no antimeridian wrap). */
+export interface AreaQuery {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+  /** Optional name filter within the area. */
+  query?: string;
+  maxResults: number;
+}
+
 export interface PlacesProvider {
   /** "google", "none", ... */
   readonly name: string;
@@ -42,8 +54,16 @@ export interface PlacesProvider {
   readonly unavailableReason: PlacesUnavailableReason | null;
   /** Text the client must show next to results (provider attribution requirements). */
   readonly attribution: string;
+  /** Link for the attribution (licence/terms page), or null. */
+  readonly attributionUrl: string | null;
+  /**
+   * True when text search needs a point or area (OSM has no global geocoder here). The app then
+   * searches the visible map area instead of the whole world.
+   */
+  readonly requiresArea: boolean;
   nearby(query: NearbyQuery): Promise<Place[]>;
   search(query: TextQuery): Promise<Place[]>;
+  area(query: AreaQuery): Promise<Place[]>;
 }
 
 /** `disabled`: PLACES_PROVIDER=none. `misconfigured`: a provider is selected but its key is missing or a placeholder. */
@@ -61,10 +81,29 @@ export class PlacesConfigError extends Error {
   }
 }
 
-/** Thrown by providers when the upstream service fails or times out; mapped to 502 by the routes. */
+/** Thrown by providers when the upstream service fails or answers nonsense; mapped to 502 by the routes. */
 export class PlacesUpstreamError extends Error {
-  constructor(public readonly upstreamStatus: number) {
-    super(`Places provider responded with HTTP ${upstreamStatus}`);
+  constructor(
+    public readonly upstreamStatus: number,
+    reason = `HTTP ${upstreamStatus}`,
+  ) {
+    super(`Places provider error: ${reason}`);
     this.name = 'PlacesUpstreamError';
+  }
+}
+
+/** The provider is overloaded, rate-limiting us, or our own daily budget is used up; mapped to 503 PLACES_BUSY. */
+export class PlacesBusyError extends Error {
+  constructor(public readonly retryAfterSeconds: number) {
+    super(`Places provider busy; retry after ${retryAfterSeconds}s`);
+    this.name = 'PlacesBusyError';
+  }
+}
+
+/** The provider didn't answer in time; mapped to 504 PLACES_TIMEOUT. */
+export class PlacesTimeoutError extends Error {
+  constructor() {
+    super('Places provider timed out');
+    this.name = 'PlacesTimeoutError';
   }
 }

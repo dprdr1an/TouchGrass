@@ -25,6 +25,7 @@ import com.touchgrass.app.R;
 import com.touchgrass.app.TouchGrassApp;
 import com.touchgrass.app.async.Tasks;
 import com.touchgrass.app.location.PermissionFlow;
+import com.touchgrass.app.map.MapRenderers;
 
 import org.junit.After;
 import org.junit.Before;
@@ -54,11 +55,15 @@ public class FeatureScreensTest {
         TouchGrassApp.setContainerForTests(new AppContainer(new FakeRepositories.Auth(), new FakeRepositories.Quests(),
                 new FakeRepositories.Profile(), progress, challenges, places, location));
         Tasks.setExecutorsForTests(Runnable::run, Runnable::run);
+        // These cases cover the list-only screen (e.g. Google results without a Google map key);
+        // the map cases are in NearbyPlacesMapTest.
+        MapRenderers.setFactoryForTests(kind -> null);
     }
 
     @After
     public void tearDown() {
         TouchGrassApp.setContainerForTests(null);
+        MapRenderers.setFactoryForTests(null);
     }
 
     // ----- Progress -----

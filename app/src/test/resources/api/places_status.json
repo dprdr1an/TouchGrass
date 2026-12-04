@@ -1,6 +1,8 @@
 {
   "enabled": true,
   "provider": "fake",
-  "attribution": "Google Maps",
+  "attribution": "© OpenStreetMap contributors",
+  "attributionUrl": "https://www.openstreetmap.org/copyright",
+  "requiresArea": true,
   "reason": null
 }

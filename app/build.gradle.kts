@@ -27,6 +27,20 @@ require(releaseApiBaseUrl.startsWith("https://")) {
 // Android only). It is NOT the server's Places key, which stays in backend/.env.
 val mapsApiKey = configValue("MAPS_API_KEY") ?: ""
 
+// Free OpenStreetMap map (MapLibre). No key. Change the style or starting view in local.properties:
+//   touchgrass.mapStyleUrl    a MapLibre style URL (default: OpenFreeMap "liberty"; never use
+//                             tile.openstreetmap.org, whose usage policy forbids app traffic like this)
+//   touchgrass.mapDefaultLat / touchgrass.mapDefaultLng   where the map opens before any search
+val mapStyleUrl = configValue("touchgrass.mapStyleUrl") ?: "https://tiles.openfreemap.org/styles/liberty"
+require(mapStyleUrl.startsWith("https://")) { "touchgrass.mapStyleUrl must use https:// (got $mapStyleUrl)" }
+require(!mapStyleUrl.contains("tile.openstreetmap.org")) {
+    "touchgrass.mapStyleUrl must not use tile.openstreetmap.org (see docs/MAPS_AND_PLACES.md)"
+}
+require(!mapStyleUrl.contains("\"") && !mapStyleUrl.contains("\\")) { "touchgrass.mapStyleUrl contains invalid characters" }
+val mapDefaultLat = (configValue("touchgrass.mapDefaultLat") ?: "14.5648").toDouble()
+val mapDefaultLng = (configValue("touchgrass.mapDefaultLng") ?: "120.9932").toDouble()
+require(mapDefaultLat in -85.0..85.0 && mapDefaultLng in -180.0..180.0) { "touchgrass.mapDefaultLat/Lng out of range" }
+
 android {
     namespace = "com.touchgrass.app"
     compileSdk = 35
@@ -40,6 +54,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
         buildConfigField("boolean", "MAPS_ENABLED", mapsApiKey.isNotEmpty().toString())
+        buildConfigField("String", "MAP_STYLE_URL", "\"$mapStyleUrl\"")
+        buildConfigField("double", "MAP_DEFAULT_LAT", mapDefaultLat.toString())
+        buildConfigField("double", "MAP_DEFAULT_LNG", mapDefaultLng.toString())
     }
 
     buildFeatures {
@@ -74,8 +91,11 @@ dependencies {
     implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.8.22"))
     implementation(libs.appcompat)
     implementation(libs.recyclerview)
-    // Map on Nearby Places, used only when MAPS_API_KEY is set. Maps SDK for Android has no
-    // per-load charge for mobile, but a Google Cloud project with billing is needed to create a key.
+    // Free map on Nearby Places for OpenStreetMap results: MapLibre + OpenFreeMap tiles, no key.
+    implementation(libs.maplibre.android)
+    // Google map, used only for Google Places results and only when MAPS_API_KEY is set. Maps SDK
+    // for Android has no per-load charge for mobile, but a Google Cloud project with billing is
+    // needed to create a key.
     implementation(libs.play.services.maps)
 
     testImplementation(libs.junit)

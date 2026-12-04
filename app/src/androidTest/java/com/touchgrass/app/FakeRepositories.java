@@ -13,6 +13,7 @@ import com.touchgrass.app.model.NotificationsPage;
 import com.touchgrass.app.model.OutdoorSession;
 import com.touchgrass.app.model.Page;
 import com.touchgrass.app.model.Place;
+import com.touchgrass.app.model.MapArea;
 import com.touchgrass.app.model.PlacesResult;
 import com.touchgrass.app.model.PlacesStatus;
 import com.touchgrass.app.model.Quest;
@@ -219,24 +220,43 @@ public final class FakeRepositories {
         public boolean enabled = true;
         /** Server has a provider selected but no usable key (status reason "misconfigured"). */
         public boolean misconfigured;
+        /** Provider reported by /places/status ("google", "osm", ...). */
+        public String provider = "google";
+        /** OpenStreetMap-style provider: searches need an area or a point. */
+        public boolean requiresArea;
+        public String attribution = "Google Maps";
+        public String attributionUrl;
         /** Searches succeed with no results. */
         public boolean empty;
+        public List<Place> items = Collections.singletonList(
+                new Place("p1", "Sample Park (test)", "1 Example Rd", 14.6, 121.0, null));
         public ApiException statusFailure;
         public ApiException failure;
         public int nearbyCalls;
         public int searchCalls;
+        public int areaCalls;
+        public MapArea lastArea;
+        public String lastAreaQuery;
+
+        /** Switches this fake to the free OpenStreetMap provider (no keys). */
+        public Places osm() {
+            provider = "osm";
+            requiresArea = true;
+            attribution = "© OpenStreetMap contributors";
+            attributionUrl = "https://www.openstreetmap.org/copyright";
+            return this;
+        }
 
         private PlacesResult result() throws ApiException {
             if (failure != null) throw failure;
-            if (empty) return new PlacesResult("Google Maps", Collections.<Place>emptyList());
-            return new PlacesResult("Google Maps",
-                    Collections.singletonList(new Place("p1", "Sample Park (test)", "1 Example Rd", 14.6, 121.0, null)));
+            return new PlacesResult(attribution, attributionUrl, empty ? Collections.<Place>emptyList() : items);
         }
 
         @Override public PlacesStatus status() throws ApiException {
             if (statusFailure != null) throw statusFailure;
             if (misconfigured) return new PlacesStatus(false, "", PlacesStatus.REASON_MISCONFIGURED);
-            return new PlacesStatus(enabled, enabled ? "Google Maps" : "");
+            return new PlacesStatus(enabled, enabled ? provider : "none", enabled ? attribution : "",
+                    enabled ? attributionUrl : null, requiresArea, enabled ? null : PlacesStatus.REASON_DISABLED);
         }
 
         @Override public PlacesResult nearby(double lat, double lng, int radius) throws ApiException {
@@ -246,6 +266,13 @@ public final class FakeRepositories {
 
         @Override public PlacesResult search(String q, Double lat, Double lng) throws ApiException {
             searchCalls++;
+            return result();
+        }
+
+        @Override public PlacesResult area(MapArea area, String query) throws ApiException {
+            areaCalls++;
+            lastArea = area;
+            lastAreaQuery = query;
             return result();
         }
     }

@@ -1,6 +1,7 @@
 import type { PlacesConfig } from '../config.js';
 import { DisabledPlacesProvider, MisconfiguredPlacesProvider } from './disabled.js';
 import { GooglePlacesProvider } from './google.js';
+import { OverpassPlacesProvider } from './overpass.js';
 import type { PlacesProvider } from './provider.js';
 
 export function createPlacesProvider(config: PlacesConfig): PlacesProvider {
@@ -9,6 +10,18 @@ export function createPlacesProvider(config: PlacesConfig): PlacesProvider {
     return looksLikeGoogleApiKey(config.googleApiKey)
       ? new GooglePlacesProvider(config.googleApiKey as string, config.includedTypes)
       : new MisconfiguredPlacesProvider('google');
+  }
+  if (config.provider === 'osm') {
+    // Public Overpass instances ask apps to identify themselves; without a contact we don't call them.
+    return config.overpass.contact
+      ? new OverpassPlacesProvider({
+          url: config.overpass.url,
+          contact: config.overpass.contact,
+          cacheTtlSeconds: config.overpass.cacheTtlSeconds,
+          maxRequestsPerDay: config.overpass.maxRequestsPerDay,
+          timeoutSeconds: config.overpass.timeoutSeconds,
+        })
+      : new MisconfiguredPlacesProvider('osm');
   }
   return new DisabledPlacesProvider();
 }

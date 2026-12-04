@@ -131,6 +131,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.setErrorHandler((err: FastifyError, request, reply) => {
     const id = request.id;
     if (err instanceof AppError) {
+      if (err.headers) reply.headers(err.headers);
       return reply.status(err.statusCode).send(envelope(id, err.code, err.message, err.details));
     }
     if (err.validation) {
@@ -178,6 +179,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     app.log.warn(
       'GOOGLE_PLACES_API_KEY does not look like a Google Cloud API key (39 characters starting with "AIza"). ' +
         'Place search will answer 503 PLACES_MISCONFIGURED until a real server key is set. See docs/MAPS_AND_PLACES.md.',
+    );
+  }
+  if (!deps.placesProvider && config.places.provider === 'osm' && !config.places.overpass.contact) {
+    app.log.warn(
+      'PLACES_PROVIDER=osm needs OSM_CONTACT (your email or project URL) so Overpass requests identify the app. ' +
+        'Place search will answer 503 PLACES_MISCONFIGURED until it is set. See docs/MAPS_AND_PLACES.md.',
     );
   }
   registerPlacesRoutes(app, ctx, deps.placesProvider ?? createPlacesProvider(config.places));

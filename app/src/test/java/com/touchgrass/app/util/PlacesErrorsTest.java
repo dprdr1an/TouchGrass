@@ -28,6 +28,28 @@ public class PlacesErrorsTest {
     }
 
     @Test
+    public void classifiesOverpassStates() {
+        assertEquals(Kind.BUSY, PlacesErrors.kind(e(503, "PLACES_BUSY")));
+        assertEquals(Kind.TIMEOUT, PlacesErrors.kind(e(504, "PLACES_TIMEOUT")));
+        assertEquals(Kind.AREA_TOO_LARGE, PlacesErrors.kind(e(400, "PLACES_AREA_TOO_LARGE")));
+        assertEquals(Kind.AREA_REQUIRED, PlacesErrors.kind(e(400, "PLACES_AREA_REQUIRED")));
+        // Bare gateway statuses (e.g. from a proxy) map the same way.
+        assertEquals(Kind.BUSY, PlacesErrors.kind(e(503, "")));
+        assertEquals(Kind.TIMEOUT, PlacesErrors.kind(e(504, null)));
+        // Disabled still wins over the 503 status it shares with BUSY.
+        assertEquals(Kind.DISABLED, PlacesErrors.kind(e(503, "PLACES_DISABLED")));
+    }
+
+    @Test
+    public void busyAndTimeoutAreManuallyRetryableButAreaProblemsAreNot() {
+        assertTrue(PlacesErrors.retryable(Kind.BUSY));
+        assertTrue(PlacesErrors.retryable(Kind.TIMEOUT));
+        assertFalse(PlacesErrors.retryable(Kind.AREA_TOO_LARGE));
+        assertFalse(PlacesErrors.retryable(Kind.AREA_REQUIRED));
+        assertFalse(PlacesErrors.serverUnavailable(Kind.BUSY));
+    }
+
+    @Test
     public void serverSideProblemsAreNotRetryableAndFallBackToMapsApp() {
         assertTrue(PlacesErrors.serverUnavailable(Kind.DISABLED));
         assertTrue(PlacesErrors.serverUnavailable(Kind.MISCONFIGURED));

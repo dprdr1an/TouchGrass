@@ -10,9 +10,9 @@ Design decisions and their rationale are in [IMPLEMENTATION_ASSESSMENT.md](IMPLE
 **Progress, Community Challenges and Nearby Places** are reached from new shortcut cards on Home, a link on Profile and a link on Explore. The bottom tabs are unchanged.
 - **Your Progress:** weekly outdoor time vs. goal (ring), a Mon–Sun chart with a text summary, an opt-in **self-reported outdoor timer**, badge progress and your recent journey.
 - **Community Challenges:** Active/Joined tabs, detail, join/leave. Counts and progress come from real records.
-- **Nearby Places:** manual search, plus "Use my location" (asks for approximate location only on tap).
-  - Without a usable server key it says, up front, that place search isn't set up (or needs attention), and offers to search in the phone's maps app instead.
-  - It never asks for location in that case.
+- **Nearby Places:** a free OpenStreetMap map (MapLibre + OpenFreeMap, **no API key**) with **Search this area**, name search within the map, selectable markers and an accessible result list, plus optional "Use my location" (asks for approximate location only on tap).
+  - Place search uses OpenStreetMap data through the public Overpass API (`PLACES_PROVIDER=osm`, no key; set `OSM_CONTACT`). Google Places remains available as an alternative (`google`), with results only ever shown on a Google map or as a list.
+  - When search isn't set up (or needs attention), it says so up front and offers to search in the phone's maps app instead. It never asks for location in that case.
 
 **Quest images:** every seeded quest has its own original illustration, drawn from code in [tools/quest-art](tools/quest-art/README.md).
 - The API sends only a provider-neutral `imageKey` (for example `stargazing`). The app maps it to a bundled WebP, and unknown keys get a neutral fallback.
@@ -33,7 +33,7 @@ TouchGrass/
 │       │   ├── adapter/      RecyclerView adapters
 │       │   ├── view/         Custom views: goal ring, weekly bar chart
 │       │   ├── location/     One-shot foreground location + permission outcome logic
-│       │   ├── map/          Optional map renderer (Google Maps only when a key is set)
+│       │   ├── map/          Map renderers: MapLibre + OpenFreeMap (OSM), Google (Google Places only)
 │       │   └── util/         Formatting, icons, error messages, place links
 │       ├── debug/res/xml/    Debug-only network config (HTTP to your own computer)
 │       ├── test/             JVM unit tests + real API fixtures (test/resources/api)
@@ -64,10 +64,9 @@ npm run dev                          # http://localhost:8080
 | Release build | Set `touchgrass.releaseApiBaseUrl=https://your-api.example.com/` in `local.properties`. The build **fails** unless it is `https://`. |
 
 **3. Optional: maps and place search.** Not needed to build, run or test.
-- **Search** needs a **server** key in `backend/.env`: `PLACES_PROVIDER=google` and `GOOGLE_PLACES_API_KEY=...`. Restrict that key to your server's IPs and to Places API (New).
-- **The map** needs a **separate Android** key in `local.properties`: `MAPS_API_KEY=...`. Restrict that key to package `com.touchgrass.app` plus your SHA-1, and to Maps SDK for Android.
-- Never swap the two keys, and never commit either one.
-- Details: [docs/MAPS_AND_PLACES.md](docs/MAPS_AND_PLACES.md#setup-owner).
+- **Free (no keys):** in `backend/.env` set `PLACES_PROVIDER=osm` and `OSM_CONTACT=<your email or project URL>` (Overpass's usage policy asks apps to identify a contact), then restart the API. The app's map needs no setup. Optional: `touchgrass.mapStyleUrl` / `touchgrass.mapDefaultLat` / `touchgrass.mapDefaultLng` in `local.properties`.
+- **Google instead (billing account):** `PLACES_PROVIDER=google` and a **server** key `GOOGLE_PLACES_API_KEY=...` in `backend/.env` (restrict it to your server's IPs and to Places API (New)). For a Google map, add a **separate Android** key `MAPS_API_KEY=...` to `local.properties` (restrict it to package `com.touchgrass.app` plus your SHA-1, and to Maps SDK for Android). Never swap the two keys, and never commit either one.
+- Details, terms and limits: [docs/MAPS_AND_PLACES.md](docs/MAPS_AND_PLACES.md).
 
 `local.properties` is git-ignored, so URLs, keys and machine paths never enter source control. Cleartext HTTP is only allowed in **debug** builds, and only to `10.0.2.2`, `localhost` and `127.0.0.1` (`app/src/debug/res/xml/network_security_config.xml`). Release builds are HTTPS-only.
 
@@ -96,9 +95,9 @@ npm run dev                          # http://localhost:8080
 
 | What | Command | Where it runs |
 |---|---|---|
-| Backend: typecheck + lint + 154 tests on a real PostgreSQL | `cd backend && npm run check` | Anywhere with Node 22 (no Docker needed) |
-| Android JVM unit tests (JSON mapping against real API fixtures incl. progress/challenges/places, repositories, token refresh, session, filters, time and progress formatting, permission outcomes) | `./gradlew testDebugUnitTest` | Android Studio / Gradle |
-| Android UI tests with fake repositories (auth errors, empty/error/retry states, accept → check-in, session restore, outdoor timer, challenge join/leave, permission-denied fallback, places not configured) | `./gradlew connectedDebugAndroidTest` | Emulator or device |
+| Backend: typecheck + lint + 186 tests on a real PostgreSQL (Overpass is always mocked) | `cd backend && npm run check` | Anywhere with Node 22 (no Docker needed) |
+| Android JVM unit tests (JSON mapping against real API fixtures incl. progress/challenges/places, repositories, token refresh, session, filters, time and progress formatting, permission outcomes, map renderer choice, map areas, marker mapping, place links) | `./gradlew testDebugUnitTest` | Android Studio / Gradle |
+| Android UI tests with fake repositories (auth errors, empty/error/retry states, accept → check-in, session restore, outdoor timer, challenge join/leave, permission-denied fallback, places not configured, Search this area, marker/list selection, busy/timeout states, map lifecycle with a fake map) | `./gradlew connectedDebugAndroidTest` | Emulator or device |
 | Android lint | `./gradlew lintDebug` | Android Studio / Gradle |
 | Refresh the shared API fixtures after an API change | `cd backend && EXPORT_ANDROID_FIXTURES=1 npx vitest run test/android-fixtures.test.ts` | Node |
 
@@ -125,7 +124,8 @@ With the API running (fresh seed) and the app on an emulator:
 10. **Nearby places (no key):** Explore → **Find parks and trails near you**.
     - It says right away that nearby search isn't set up on this server (or needs attention, if `.env` has a placeholder key).
     - **Use my location** is hidden, and **Search in my maps app** opens your maps app.
-    - With a real server key (see [docs/MAPS_AND_PLACES.md](docs/MAPS_AND_PLACES.md#setup-owner)), search "park" → results with "Google Maps" attribution. **Use my location** → deny → a card explains, and search still works.
+    - **Free OpenStreetMap mode:** set `PLACES_PROVIDER=osm` and a real `OSM_CONTACT` in `backend/.env`, restart the API, reopen the screen. The map appears with the OpenFreeMap credit line. Pan to a park area → **Search this area** → markers and a list with "© OpenStreetMap contributors". Tap a marker or a card → both highlight. **Use my location** → deny → a card explains, and **Search this area** still works.
+    - With Google instead (see [docs/MAPS_AND_PLACES.md](docs/MAPS_AND_PLACES.md#google-setup-owner)), results show "Google Maps" attribution, on a Google map only if `MAPS_API_KEY` is set.
 11. **Log out:** Profile → Log out → Welcome. Reopening the app shows Welcome (the session was revoked).
 
 ## Known limitations
@@ -137,7 +137,8 @@ With the API running (fresh seed) and the app on an emulator:
 - Rate limiting is per API instance (fine for one server).
 - Outdoor time is self-reported (honour system, like check-ins). Challenge cover art still reuses the two older bundled images.
 - After updating, re-run the seed (`SEED_ALLOW=true npm run db:seed`) so existing databases get the new quest image keys. Until then, quests show the fallback image.
-- Nearby Places shows the text "Google Maps" as attribution. Before release, swap in Google's logo asset.
+- Nearby Places in Google mode shows the text "Google Maps" as attribution. Before release, swap in Google's logo asset.
+- The free OpenStreetMap mode relies on shared public services (OpenFreeMap tiles, the public Overpass API) with no availability guarantee and a small daily budget (100 Overpass requests/day by default, cached for an hour). For real traffic, self-host or use a paid provider.
 
 ## Open question for the owner
 

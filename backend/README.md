@@ -63,10 +63,15 @@ All configuration comes from environment variables. `.env` is loaded in developm
 | `TRUST_PROXY` | | `false` | `true` only behind a trusted reverse proxy (client IP from `X-Forwarded-For`) |
 | `SEED_ALLOW` | | `false` | The seed command refuses to run unless `true`. It always refuses in production. |
 | `TEST_DATABASE_URL` | | | Tests use this server, which needs CREATE DATABASE rights, instead of a throwaway embedded PostgreSQL |
-| `PLACES_PROVIDER` | | `none` | `none` (nearby search off: `/places/*` answer 503 `PLACES_DISABLED`) or `google` |
+| `PLACES_PROVIDER` | | `none` (`.env.example`: `osm`) | `osm` (free OpenStreetMap data via Overpass, no key), `google` (Places API (New), needs a key), or `none` (nearby search off: `/places/*` answer 503 `PLACES_DISABLED`) |
+| `OSM_CONTACT` | if `osm` | | Your email address or project URL, sent in the Overpass User-Agent as its policy asks. Empty or the `.env.example` placeholder → search reports "misconfigured" and Overpass is never called. |
+| `OVERPASS_URL` | | `https://overpass-api.de/api/interpreter` | Overpass endpoint (https only). Only this one URL is ever called. |
+| `OVERPASS_CACHE_TTL_SECONDS` | | `3600` | In-memory cache of identical searches (0–86400; 0 = off) |
+| `OVERPASS_MAX_REQUESTS_PER_DAY` | | `100` | Server-wide daily Overpass budget, all users together (1–10000; resets 00:00 UTC) |
+| `OVERPASS_TIMEOUT_SECONDS` | | `25` | Overpass query time limit (5–120) |
 | `GOOGLE_PLACES_API_KEY` | if `google` | | **Server** key for Places API (New). Restrict it to your server IPs and to Places API (New). Never the Android key. A placeholder value is detected: search reports "misconfigured" and Google is never called. |
 | `PLACES_INCLUDED_TYPES` | | `park,hiking_area,national_park,campground` | Place types for "nearby" |
-| `PLACES_RATE_LIMIT_PER_MINUTE` | | `30` | Per-user limit on `/places/*` (protects the paid quota) |
+| `PLACES_RATE_LIMIT_PER_MINUTE` | | `30` | Per-user limit on `/places/*` (protects the shared or paid quota) |
 
 The server **refuses to start** if configuration is missing or invalid and prints every problem at once. Examples: no signing key, a non-Ed25519 key, `JWT_ISSUER`/`JWT_AUDIENCE` missing in production, an access-token TTL over 1 h.
 
@@ -127,7 +132,8 @@ npm run build && npm start
   - notification read state;
   - outdoor sessions: duplicate start/finish, 8 h cap, 12 h abandonment, cross-midnight and timezone week boundaries, other users' sessions;
   - challenges: join/leave/rejoin idempotency, ended and deactivated challenges, counts from real members only, progress window (activity before joining excluded);
-  - places: disabled provider (503), fake provider, upstream failure (502), rate limit, `no-store`, coordinates never logged.
+  - places: disabled provider (503), fake provider, upstream failure (502), rate limit, `no-store`, coordinates never logged, area search validation.
+- `test/overpass.test.ts` covers the OpenStreetMap provider with **mocked** Overpass responses only (no real public requests): query building and name escaping, node/way/relation parsing with centres, User-Agent, cache and TTL, timeouts, overload and backoff, malformed and oversized responses, the daily budget and the one-at-a-time queue.
 - `test/contract.test.ts` validates real responses against `openapi.json` and fails if the committed file is stale.
 
 ---
@@ -162,7 +168,11 @@ Base path `/api/v1`. JSON in and out. Request bodies are limited to 16 KB, and u
 | `CHALLENGE_UNAVAILABLE` | 409 | Joining a deactivated challenge |
 | `PAYLOAD_TOO_LARGE` | 413 | Body over 16 KB |
 | `RATE_LIMITED` | 429 | Too many auth attempts |
-| `PLACES_UPSTREAM_ERROR` | 502 | The places provider failed or timed out (8 s) |
+| `PLACES_AREA_REQUIRED` | 400 | OpenStreetMap search without an area or point (it can't search names worldwide) |
+| `PLACES_AREA_TOO_LARGE` | 400 | Area search box bigger than 0.25° per side (with `osm`, nearby radii above 10 km are clamped, not rejected) |
+| `PLACES_UPSTREAM_ERROR` | 502 | The places provider failed, or sent a malformed or oversized response (Google also: timed out after 8 s) |
+| `PLACES_BUSY` | 503 | Overpass is overloaded or in backoff, the server's queue is full, or the daily Overpass budget is used up. Has a `Retry-After` header. |
+| `PLACES_TIMEOUT` | 504 | The Overpass query timed out |
 | `SERVICE_UNAVAILABLE` | 503 | Readiness check: database unreachable |
 | `PLACES_DISABLED` | 503 | No places provider is configured (`PLACES_PROVIDER=none`) |
 | `PLACES_MISCONFIGURED` | 503 | A provider is selected but its server key is missing, a placeholder, or rejected by the provider (bad key, API not enabled, billing off, IP restriction) |
@@ -331,11 +341,12 @@ Only challenge **definitions** are seeded. Participant counts and progress come 
 
 | Endpoint | Behaviour |
 |---|---|
-| `GET /places/status` | `{ enabled, provider, attribution, reason }`. `reason` is `null`, `"disabled"` or `"misconfigured"`. It makes no provider call, so the app can say "not set up" before asking for location. |
+| `GET /places/status` | `{ enabled, provider, attribution, attributionUrl, requiresArea, reason }`. `reason` is `null`, `"disabled"` or `"misconfigured"`. `requiresArea` is `true` for `osm` (no worldwide name search). It makes no provider call, so the app can say "not set up" before asking for location. |
 | `GET /places/nearby?lat&lng[&radius=100..20000, default 3000]` | Outdoor places near a point |
-| `GET /places/search?q=(2–100 chars)[&lat&lng]` | Text search, optionally biased to a point |
+| `GET /places/search?q=(2–100 chars)[&lat&lng]` | Text search, biased to a point. With `osm` a point is **required** (else 400 `PLACES_AREA_REQUIRED`) and the search stays within 10 km of it. |
+| `GET /places/area?south&west&north&east[&q]` | Outdoor places inside a box (the app's visible map), optionally filtered by name. South < north, west < east, at most 0.25° per side. No device location needed. |
 
-Both need a bearer token, are rate-limited per user, and return `{ provider, attribution, items: [{ id, name, address, lat, lng, types, mapsUrl }] }` with `cache-control: no-store`. With `PLACES_PROVIDER=none` they answer **503 `PLACES_DISABLED`**. With `google` but no usable key (empty, or not a 39-character `AIza…` key), they answer **503 `PLACES_MISCONFIGURED`** without calling Google. See [../docs/MAPS_AND_PLACES.md](../docs/MAPS_AND_PLACES.md) for the provider comparison and key setup.
+All need a bearer token, are rate-limited per user, and return `{ provider, attribution, attributionUrl, items: [{ id, name, address, lat, lng, types, mapsUrl }] }` with `cache-control: no-store`. OpenStreetMap results have ids like `osm:way/123`, `mapsUrl` pointing at openstreetmap.org, `attribution: "© OpenStreetMap contributors"` and the ODbL copyright page as `attributionUrl`. With `PLACES_PROVIDER=none` they answer **503 `PLACES_DISABLED`**. With `google` but no usable key (empty, or not a 39-character `AIza…` key), or `osm` without a real `OSM_CONTACT`, they answer **503 `PLACES_MISCONFIGURED`** without calling the provider. See [../docs/MAPS_AND_PLACES.md](../docs/MAPS_AND_PLACES.md) for the provider comparison and key setup.
 
 ---
 
@@ -455,4 +466,7 @@ Nothing is deployed by this repository. To run it in production you need to prov
 - [ ] **Do not** run the seed against production. Load the real quest catalog through a reviewed migration or admin process.
 - [ ] Set the Android release `touchgrass.apiBaseUrl` to the HTTPS URL (see the root README).
 - [ ] Single instance, or move rate limiting to a shared store before scaling out.
-- [ ] Optional nearby search: a **server-restricted** Places API (New) key in your secret manager, `PLACES_PROVIDER=google`, and a billing budget alert. Leave `PLACES_PROVIDER=none` to keep it off.
+- [ ] Optional nearby search, either:
+  - free: `PLACES_PROVIDER=osm` with a real `OSM_CONTACT`. Keep `OVERPASS_MAX_REQUESTS_PER_DAY` within the Overpass policy, or point `OVERPASS_URL` at your own instance; or
+  - Google: a **server-restricted** Places API (New) key in your secret manager, `PLACES_PROVIDER=google`, and a billing budget alert.
+  - Leave `PLACES_PROVIDER=none` to keep it off.

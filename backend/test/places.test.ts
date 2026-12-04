@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loggableUrl } from '../src/app.js';
 import { GooglePlacesProvider } from '../src/places/google.js';
 import { createPlacesProvider, looksLikeGoogleApiKey } from '../src/places/index.js';
-import { PlacesConfigError, PlacesUpstreamError, type NearbyQuery, type Place, type PlacesProvider, type TextQuery } from '../src/places/provider.js';
+import { OverpassPlacesProvider } from '../src/places/overpass.js';
+import { PlacesConfigError, PlacesUpstreamError, type AreaQuery, type NearbyQuery, type Place, type PlacesProvider, type TextQuery } from '../src/places/provider.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
 import { registerUser, type Session } from './helpers/users.js';
 
@@ -13,8 +14,11 @@ class FakeProvider implements PlacesProvider {
   readonly enabled = true;
   readonly unavailableReason = null;
   readonly attribution = 'Fake Maps';
+  readonly attributionUrl = null;
+  readonly requiresArea = false;
   nearbyCalls: NearbyQuery[] = [];
   searchCalls: TextQuery[] = [];
+  areaCalls: AreaQuery[] = [];
   fail: 'upstream' | 'config' | 'empty' | false = false;
   private result(): Place[] {
     if (this.fail === 'upstream') throw new PlacesUpstreamError(500);
@@ -27,6 +31,10 @@ class FakeProvider implements PlacesProvider {
   }
   async search(q: TextQuery) {
     this.searchCalls.push(q);
+    return this.result();
+  }
+  async area(q: AreaQuery) {
+    this.areaCalls.push(q);
     return this.result();
   }
 }
@@ -52,7 +60,7 @@ describe('places endpoints', () => {
     it('reports itself disabled on /places/status (so the app never asks for location)', async () => {
       const res = await t.app.inject({ method: 'GET', url: '/api/v1/places/status', headers: s.auth });
       expect(res.statusCode).toBe(200);
-      expect(res.json()).toEqual({ enabled: false, provider: 'none', attribution: '', reason: 'disabled' });
+      expect(res.json()).toEqual({ enabled: false, provider: 'none', attribution: '', attributionUrl: null, requiresArea: false, reason: 'disabled' });
       expect((await t.app.inject({ method: 'GET', url: '/api/v1/places/status' })).statusCode).toBe(401);
     });
   });
@@ -68,7 +76,7 @@ describe('places endpoints', () => {
 
     it('reports "misconfigured" on /places/status without calling Google', async () => {
       const res = await t.app.inject({ method: 'GET', url: '/api/v1/places/status', headers: s.auth });
-      expect(res.json()).toEqual({ enabled: false, provider: 'google', attribution: '', reason: 'misconfigured' });
+      expect(res.json()).toEqual({ enabled: false, provider: 'google', attribution: '', attributionUrl: null, requiresArea: false, reason: 'misconfigured' });
     });
 
     it('answers 503 PLACES_MISCONFIGURED for searches (never a request to Google)', async () => {
@@ -93,7 +101,7 @@ describe('places endpoints', () => {
     it('returns normalised places with the attribution to display, uncached', async () => {
       const res = await t.app.inject({ method: 'GET', url: '/api/v1/places/nearby?lat=14.6&lng=121&radius=2000', headers: s.auth });
       expect(res.statusCode).toBe(200);
-      expect(res.json()).toEqual({ provider: 'fake', attribution: 'Fake Maps', items: [PARK] });
+      expect(res.json()).toEqual({ provider: 'fake', attribution: 'Fake Maps', attributionUrl: null, items: [PARK] });
       expect(res.headers['cache-control']).toBe('no-store');
       expect(fake.nearbyCalls.at(-1)).toEqual({ lat: 14.6, lng: 121, radiusMeters: 2000, maxResults: 20 });
     });
@@ -111,9 +119,18 @@ describe('places endpoints', () => {
       expect((await t.app.inject({ method: 'GET', url: '/api/v1/places/nearby?lat=1&lng=1' })).statusCode).toBe(401);
     });
 
+    it('searches the visible map area, validating the box', async () => {
+      const ok = await t.app.inject({ method: 'GET', url: '/api/v1/places/area?south=14.55&west=120.95&north=14.6&east=121.0&q=park', headers: s.auth });
+      expect(ok.statusCode).toBe(200);
+      expect(fake.areaCalls.at(-1)).toEqual({ south: 14.55, west: 120.95, north: 14.6, east: 121.0, query: 'park', maxResults: 30 });
+      const flipped = await t.app.inject({ method: 'GET', url: '/api/v1/places/area?south=14.6&west=120.95&north=14.55&east=121.0', headers: s.auth });
+      expect(flipped.statusCode).toBe(400);
+      expect((await t.app.inject({ method: 'GET', url: '/api/v1/places/area?south=1&west=1&north=2&east=2' })).statusCode).toBe(401);
+    });
+
     it('reports itself enabled on /places/status', async () => {
       const res = await t.app.inject({ method: 'GET', url: '/api/v1/places/status', headers: s.auth });
-      expect(res.json()).toEqual({ enabled: true, provider: 'fake', attribution: 'Fake Maps', reason: null });
+      expect(res.json()).toEqual({ enabled: true, provider: 'fake', attribution: 'Fake Maps', attributionUrl: null, requiresArea: false, reason: null });
     });
 
     it('returns an empty list (not an error) when nothing matches', async () => {
@@ -232,7 +249,8 @@ describe('GooglePlacesProvider (no network)', () => {
 });
 
 describe('createPlacesProvider', () => {
-  const base = { includedTypes: ['park'], perUserPerMinute: 30 };
+  const overpass = { url: 'https://overpass.example/api/interpreter', contact: null, cacheTtlSeconds: 900, maxRequestsPerDay: 500, timeoutSeconds: 25 };
+  const base = { includedTypes: ['park'], perUserPerMinute: 30, overpass };
   it('picks Google only for a key shaped like a Google API key', () => {
     const real = createPlacesProvider({ ...base, provider: 'google', googleApiKey: `AIza${'x'.repeat(35)}` });
     expect(real).toBeInstanceOf(GooglePlacesProvider);
@@ -243,5 +261,17 @@ describe('createPlacesProvider', () => {
       expect(p.unavailableReason).toBe('misconfigured');
     }
     expect(createPlacesProvider({ ...base, provider: 'none', googleApiKey: null }).unavailableReason).toBe('disabled');
+  });
+
+  it('picks OpenStreetMap (no key) only when a maintainer contact is configured', () => {
+    const osm = createPlacesProvider({ ...base, provider: 'osm', googleApiKey: null, overpass: { ...overpass, contact: 'dev@touchgrass.test' } });
+    expect(osm).toBeInstanceOf(OverpassPlacesProvider);
+    expect(osm.enabled).toBe(true);
+    expect(osm.requiresArea).toBe(true);
+    expect(osm.attribution).toBe('© OpenStreetMap contributors');
+    const noContact = createPlacesProvider({ ...base, provider: 'osm', googleApiKey: null });
+    expect(noContact.enabled).toBe(false);
+    expect(noContact.unavailableReason).toBe('misconfigured');
+    expect(noContact.name).toBe('osm');
   });
 });

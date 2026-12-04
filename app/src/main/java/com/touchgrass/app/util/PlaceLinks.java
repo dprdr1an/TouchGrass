@@ -12,12 +12,13 @@ public final class PlaceLinks {
     private PlaceLinks() { }
 
     /**
-     * The provider's own link when it gave one (only https links are trusted), otherwise a
-     * geo: URI that any installed maps app can open.
+     * Google's own place link when the result came from Google (only https links are trusted);
+     * otherwise a geo: URI with the coordinates and name, which any installed maps app can open.
+     * OpenStreetMap results use geo: too (their openstreetmap.org link is a web page, not navigation).
      */
     public static String uriFor(Place p) {
         String url = p.getMapsUrl();
-        if (url != null && url.startsWith("https://")) return url;
+        if (url != null && url.startsWith("https://") && !url.startsWith("https://www.openstreetmap.org/")) return url;
         String coords = String.format(Locale.US, "%.6f,%.6f", p.getLat(), p.getLng());
         return "geo:" + coords + "?q=" + coords + "(" + encode(p.getName()) + ")";
     }

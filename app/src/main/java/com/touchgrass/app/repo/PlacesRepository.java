@@ -1,6 +1,7 @@
 package com.touchgrass.app.repo;
 
 import com.touchgrass.app.api.ApiException;
+import com.touchgrass.app.model.MapArea;
 import com.touchgrass.app.model.PlacesResult;
 import com.touchgrass.app.model.PlacesStatus;
 
@@ -17,4 +18,7 @@ public interface PlacesRepository {
 
     /** Text search; lat/lng may be null (no location bias). */
     PlacesResult search(String query, Double lat, Double lng) throws ApiException;
+
+    /** Places inside a visible map area ("Search this area"); query may be null. No device location needed. */
+    PlacesResult area(MapArea area, String query) throws ApiException;
 }

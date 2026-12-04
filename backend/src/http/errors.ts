@@ -14,6 +14,10 @@ export type ErrorCode =
   | 'PLACES_DISABLED'
   | 'PLACES_MISCONFIGURED'
   | 'PLACES_UPSTREAM_ERROR'
+  | 'PLACES_BUSY'
+  | 'PLACES_TIMEOUT'
+  | 'PLACES_AREA_REQUIRED'
+  | 'PLACES_AREA_TOO_LARGE'
   | 'CONFLICT'
   | 'PAYLOAD_TOO_LARGE'
   | 'UNSUPPORTED_MEDIA_TYPE'
@@ -33,6 +37,8 @@ export class AppError extends Error {
     public readonly code: ErrorCode,
     message: string,
     public readonly details?: ErrorDetail[],
+    /** Extra response headers (e.g. Retry-After). */
+    public readonly headers?: Record<string, string>,
   ) {
     super(message);
     this.name = 'AppError';
@@ -57,6 +63,16 @@ export const Errors = {
     new AppError(503, 'PLACES_MISCONFIGURED', "Nearby place search isn't available right now because this server's places setup needs attention."),
   placesUpstream: () =>
     new AppError(502, 'PLACES_UPSTREAM_ERROR', "The places service didn't respond. Please try again."),
+  placesBusy: (retryAfterSeconds: number) =>
+    new AppError(503, 'PLACES_BUSY', 'The map data service is busy right now. Please try again in a few minutes.', undefined, {
+      'retry-after': String(Math.max(1, Math.ceil(retryAfterSeconds))),
+    }),
+  placesTimeout: () =>
+    new AppError(504, 'PLACES_TIMEOUT', 'The map data service took too long to answer. Try a smaller area or try again later.'),
+  placesAreaRequired: () =>
+    new AppError(400, 'PLACES_AREA_REQUIRED', 'Choose an area on the map (or use your location) before searching by name.'),
+  placesAreaTooLarge: () =>
+    new AppError(400, 'PLACES_AREA_TOO_LARGE', 'That area is too large to search. Zoom in and try again.'),
 };
 
 export interface ErrorEnvelope {

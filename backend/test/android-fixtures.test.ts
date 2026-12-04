@@ -34,9 +34,14 @@ describe('Android API fixtures', () => {
       name: 'fake',
       enabled: true,
       unavailableReason: null,
-      attribution: 'Google Maps',
+      attribution: '© OpenStreetMap contributors',
+      attributionUrl: 'https://www.openstreetmap.org/copyright',
+      requiresArea: true,
       nearby: async () => [{ id: 'fixture-place-1', name: 'Sample Park (fixture)', address: '1 Example Rd', lat: 14.6, lng: 121.0, types: ['park'], mapsUrl: null }],
       search: async () => [],
+      area: async () => [
+        { id: 'osm:way/1001', name: 'Sample Garden (fixture)', address: null, lat: 14.58, lng: 120.98, types: ['garden'], mapsUrl: 'https://www.openstreetmap.org/way/1001' },
+      ],
     };
     t = await createTestApp({ now: new Date('2026-03-02T02:00:00Z'), placesProvider: fakePlaces });
     const inject = (method: string, url: string, payload?: object, headers?: Record<string, string>) =>
@@ -76,6 +81,7 @@ describe('Android API fixtures', () => {
     captured['me_challenges'] = (await inject('GET', '/api/v1/me/challenges', undefined, headers)).json();
     captured['places_nearby'] = (await inject('GET', '/api/v1/places/nearby?lat=14.6&lng=121', undefined, headers)).json();
     captured['places_status'] = (await inject('GET', '/api/v1/places/status', undefined, headers)).json();
+    captured['places_area'] = (await inject('GET', '/api/v1/places/area?south=14.55&west=120.95&north=14.6&east=121.0', undefined, headers)).json();
     captured['error_validation'] = (await inject('POST', '/api/v1/auth/register', { firstName: 'A', email: 'nope', password: 'short', timezone: 'UTC' })).json();
     captured['error_unauthorized'] = (await inject('GET', '/api/v1/me')).json();
   });

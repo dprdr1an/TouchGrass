@@ -111,12 +111,65 @@
         </LinearLayout>
     </LinearLayout>
 
-    <FrameLayout
-        android:id="@+id/fl_map"
+    <!-- Map section: shown when this server's provider has a map we're allowed to draw. -->
+    <LinearLayout
+        android:id="@+id/map_section"
         android:layout_width="match_parent"
-        android:layout_height="200dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:visibility="gone" />
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="240dp">
+
+            <!-- The renderer adds its map view here. -->
+            <FrameLayout
+                android:id="@+id/fl_map"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <TextView
+                android:id="@+id/btn_search_area"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_pill_white"
+                android:drawableStart="@drawable/ic_search"
+                android:drawablePadding="6dp"
+                android:drawableTint="@color/green"
+                android:elevation="3dp"
+                android:fontFamily="@font/dmsans_bold"
+                android:gravity="center"
+                android:minWidth="48dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="16dp"
+                android:text="@string/places_search_this_area"
+                android:textColor="@color/green"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- Required map credits, always visible under the map (MapLibre's own (i) button stays on too). -->
+        <TextView
+            android:id="@+id/tv_map_attribution"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/screen_padding"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="@dimen/screen_padding"
+            android:background="@drawable/bg_map_attribution"
+            android:fontFamily="@font/dmsans_medium"
+            android:minHeight="32dp"
+            android:gravity="center_vertical"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:textColor="@color/text_primary"
+            android:textSize="11sp"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <FrameLayout
         android:layout_width="match_parent"

@@ -235,4 +235,19 @@ Try clearing a filter or two.</string>
     <string name="places_privacy_note">Your location is used once for each nearby search and is not saved.</string>
     <string name="cd_open_place">Open %1$s in maps</string>
     <string name="cd_places_map">Map of the places found</string>
+    <string name="places_intro_area">Move the map, then tap “Search this area”. You can also type a name to search within the map, or use your location. Quest check-ins are unchanged.</string>
+    <string name="places_search_hint_area">Name within the map area (optional)…</string>
+    <string name="places_search_this_area">Search this area</string>
+    <string name="places_zoom_in">Zoom in a little: this area is too big to search.</string>
+    <string name="places_area_too_large">This area is too big to search. Zoom in and try again.</string>
+    <string name="places_area_required">Move the map to where you want to look, then tap “Search this area”, or use your location.</string>
+    <string name="places_busy">The free OpenStreetMap search service is busy right now. Wait a minute, then tap Try again.</string>
+    <string name="places_timeout">The search took too long. Zoom in to a smaller area, then try again.</string>
+    <string name="places_selected">%1$s selected. %2$s</string>
+    <string name="places_open">Open</string>
+    <string name="places_no_browser">No browser is installed to open this page.</string>
+    <string name="cd_select_place">%1$s. Show on map</string>
+    <string name="cd_select_place_selected">%1$s, selected. Shown on map</string>
+    <string name="cd_map_attribution">Map credits: %1$s. Double tap to open the copyright page.</string>
+    <string name="cd_results_attribution">Place data: %1$s. Double tap to open the copyright page.</string>
 </resources>

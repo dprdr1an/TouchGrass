@@ -1,4 +1,4 @@
-import { PlacesConfigError, PlacesUpstreamError, type NearbyQuery, type Place, type PlacesProvider, type TextQuery } from './provider.js';
+import { PlacesConfigError, PlacesUpstreamError, type AreaQuery, type NearbyQuery, type Place, type PlacesProvider, type TextQuery } from './provider.js';
 
 const BASE = 'https://places.googleapis.com/v1';
 /**
@@ -28,6 +28,8 @@ export class GooglePlacesProvider implements PlacesProvider {
   readonly enabled = true;
   readonly unavailableReason = null;
   readonly attribution = 'Google Maps';
+  readonly attributionUrl = null;
+  readonly requiresArea = false;
 
   constructor(
     private readonly apiKey: string,
@@ -50,6 +52,27 @@ export class GooglePlacesProvider implements PlacesProvider {
       body.locationBias = { circle: { center: { latitude: q.lat, longitude: q.lng }, radius: q.radiusMeters ?? 10000 } };
     }
     return this.call('places:searchText', body);
+  }
+
+  /**
+   * Visible-map search. With a name: Text Search restricted to the rectangle. Without: Nearby
+   * Search over the circle that covers the rectangle (Nearby Search only takes circles).
+   * Google results must only be drawn on a Google map; the app enforces that.
+   */
+  area(q: AreaQuery): Promise<Place[]> {
+    if (q.query) {
+      return this.call('places:searchText', {
+        textQuery: q.query,
+        pageSize: q.maxResults,
+        locationRestriction: {
+          rectangle: { low: { latitude: q.south, longitude: q.west }, high: { latitude: q.north, longitude: q.east } },
+        },
+      });
+    }
+    const lat = (q.south + q.north) / 2;
+    const lng = (q.west + q.east) / 2;
+    const radius = Math.min(50000, Math.max(100, haversineMeters(lat, lng, q.north, q.east)));
+    return this.nearby({ lat, lng, radiusMeters: Math.round(radius), maxResults: q.maxResults });
   }
 
   private async call(path: string, body: unknown): Promise<Place[]> {
@@ -86,4 +109,14 @@ export class GooglePlacesProvider implements PlacesProvider {
         mapsUrl: p.googleMapsUri ?? null,
       }));
   }
+}
+
+/** Great-circle distance in metres. */
+export function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
 }
