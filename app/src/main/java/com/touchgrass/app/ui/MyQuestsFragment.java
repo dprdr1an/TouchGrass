@@ -151,7 +151,7 @@ public class MyQuestsFragment extends Fragment {
             @Override public void onError(ApiException error) {
                 adapter.setPending(uq.getId(), false);
                 if (error.isUnauthorized()) return;
-                Toast.makeText(requireContext(), ErrorMessages.of(requireContext(), error), Toast.LENGTH_LONG).show();
+                Toast.makeText(requireContext(), ErrorMessages.checkInFailure(requireContext(), error), Toast.LENGTH_LONG).show();
                 if (error.is("QUEST_EXPIRED")) load();
             }
         }));

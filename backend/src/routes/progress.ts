@@ -48,9 +48,12 @@ export function registerProgressRoutes(
       schema: {
         tags: ['progress'],
         summary: 'Start a self-reported outdoor session (idempotent while one is running)',
-        description: '201 starts a session. 200 returns the session that is already running. The server records the start time.',
+        description:
+          '201 starts a session. 200 returns the session that is already running. The server records the start time. ' +
+          'Send `{}` as a JSON body.',
         security,
-        response: { 200: Type.Ref('OutdoorSession'), 201: Type.Ref('OutdoorSession'), ...errorResponses(401) },
+        body: Type.Ref('EmptyRequest'),
+        response: { 200: Type.Ref('OutdoorSession'), 201: Type.Ref('OutdoorSession'), ...errorResponses(400, 401, 415) },
       },
     },
     async (request, reply) => {
@@ -69,10 +72,11 @@ export function registerProgressRoutes(
         description:
           'Credits min(elapsed, 8 hours). Calling it again returns the finished session unchanged. ' +
           '409 SESSION_ABANDONED if the session ran more than 12 hours without being stopped (it is closed with 0 minutes). ' +
-          "Another user's session id returns 404.",
+          "Another user's session id returns 404. Send `{}` as a JSON body.",
         security,
         params: Type.Object({ sessionId: Type.String({ format: 'uuid' }) }),
-        response: { 200: Type.Ref('OutdoorSession'), ...errorResponses(400, 401, 404, 409) },
+        body: Type.Ref('EmptyRequest'),
+        response: { 200: Type.Ref('OutdoorSession'), ...errorResponses(400, 401, 404, 409, 415) },
       },
     },
     async (request) => {

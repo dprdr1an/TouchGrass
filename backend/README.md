@@ -155,7 +155,8 @@ Base path `/api/v1`. JSON in and out. Request bodies are limited to 16 KB, and u
 | Code | HTTP | When |
 |---|---|---|
 | `VALIDATION_ERROR` | 400 | Bad or missing fields. `details` lists them. |
-| `BAD_REQUEST` | 400 | Unreadable body (e.g. malformed JSON) |
+| `BAD_REQUEST` | 400 | Unreadable body: malformed JSON, or `Content-Type: application/json` with an empty body |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | A body that isn't JSON. This includes an empty POST/DELETE that an HTTP client labels `application/x-www-form-urlencoded` (Android's `HttpURLConnection` does this for bodyless requests). |
 | `UNAUTHORIZED` | 401 | Missing, invalid or expired access token, or invalid refresh token |
 | `INVALID_CREDENTIALS` | 401 | Login failed. Same message whether the email exists or not. |
 | `FORBIDDEN` | 403 | Wrong password when deleting the account |
@@ -291,7 +292,7 @@ Order: active by `dueAt` (soonest first); completed/expired newest first.
 404 if the quest is unknown, 409 `QUEST_UNAVAILABLE` if it is inactive.
 
 #### `POST /me/quests/{userQuestId}/check-in` (bearer)
-No body. The client never sends XP. → **200**
+Body: `{}` with `Content-Type: application/json` (the `EmptyRequest` schema). Check-in takes no input and stays honor-based; the client never sends XP or location, and any fields it does send are ignored. → **200**
 ```json
 { "userQuest": { …status "completed"… }, "replayed": false, "xpAwarded": 250, "leveledUp": false,
   "unlockedAchievements": [{ "id": "…", "slug": "first-step", "name": "First Step" }],
@@ -319,8 +320,8 @@ Outdoor time comes **only** from sessions the user starts and stops. It is never
 | Endpoint | Behaviour |
 |---|---|
 | `GET /me/progress?period=week[&date=YYYY-MM-DD]` | The ISO week (Mon–Sun, **in the user's timezone**) containing `date` (default: today). Returns `{ period, timezone, start, end, isCurrentWeek, outdoor: { totalMinutes, goalMinutes, goalPercent, sessionsCount, selfReported: true, activeSession }, days[7]: { date, outdoorMinutes, questsCompleted }, achievements: [... , progress: { current, target }], recentActivity[10] }`. Every number is computed from the user's own rows; a new user gets zeros. |
-| `POST /me/outdoor-sessions` | Starts a session → **201**. If one is already running, returns it → **200** (one active session per user, enforced by a partial unique index). |
-| `POST /me/outdoor-sessions/{id}/finish` | Stops it and credits `min(elapsed, 8 h)` → `{ id, status: "finished", startedAt, endedAt, creditedMinutes, localDate, capped }`. Repeating it returns the same result. Another user's ID → 404. Over 12 h → 409 `SESSION_ABANDONED`. |
+| `POST /me/outdoor-sessions` | Body `{}`. Starts a session → **201**. If one is already running, returns it → **200** (one active session per user, enforced by a partial unique index). |
+| `POST /me/outdoor-sessions/{id}/finish` | Body `{}`. Stops it and credits `min(elapsed, 8 h)` → `{ id, status: "finished", startedAt, endedAt, creditedMinutes, localDate, capped }`. Repeating it returns the same result. Another user's ID → 404. Over 12 h → 409 `SESSION_ABANDONED`. |
 | `GET /me/outdoor-sessions` | Paginated history, newest first, plus `active` (the running session or null). |
 
 `PATCH /me` accepts `weeklyOutdoorGoalMinutes` (15–2520, default 120), and `GET /me` returns it.
@@ -334,8 +335,8 @@ Only challenge **definitions** are seeded. Participant counts and progress come 
 | `GET /challenges?status=active\|upcoming\|ended` | Public (bearer optional; with a token each item includes your `membership` and `progress`). Default `active`. Item: `{ id, slug, title, description, imageKey, metric, metricParam, target, goalLabel, startsAt, endsAt, durationDays, status, participantsCount, membership: { joinedAt } \| null, progress: { current, target, percent, completed } \| null }` |
 | `GET /challenges/{id}` | One challenge, same shape. Inactive or unknown → 404. |
 | `GET /me/challenges` | `{ items }` you joined and haven't left; running ones first. |
-| `POST /challenges/{id}/join` | **201** on first join or rejoin, **200** if already a member (idempotent). Ended → 409 `CHALLENGE_ENDED` for newcomers (a member's retry still gets 200). Deactivated → 409 `CHALLENGE_UNAVAILABLE`. |
-| `DELETE /challenges/{id}/join` | Leave → **204**; repeating it is harmless. Ended → 409 `CHALLENGE_ENDED` (history is frozen). |
+| `POST /challenges/{id}/join` | Body `{}`. **201** on first join or rejoin, **200** if already a member (idempotent). Ended → 409 `CHALLENGE_ENDED` for newcomers (a member's retry still gets 200). Deactivated → 409 `CHALLENGE_UNAVAILABLE`. |
+| `DELETE /challenges/{id}/join` | Body `{}`. Leave → **204**; repeating it is harmless. Ended → 409 `CHALLENGE_ENDED` (history is frozen). |
 
 ### Nearby places (optional)
 

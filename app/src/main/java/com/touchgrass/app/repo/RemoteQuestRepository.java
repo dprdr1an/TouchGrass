@@ -11,6 +11,8 @@ import com.touchgrass.app.model.Quest;
 import com.touchgrass.app.model.QuestDetail;
 import com.touchgrass.app.model.UserQuest;
 
+import org.json.JSONObject;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -61,6 +63,8 @@ public final class RemoteQuestRepository implements QuestRepository {
 
     @Override
     public CheckInResult checkIn(String userQuestId) throws ApiException {
-        return JsonMapper.checkIn(api.post("api/v1/me/quests/" + userQuestId + "/check-in", null, ApiClient.Auth.REQUIRED));
+        // Honor-based: check-in takes no input, so the body is the agreed empty object {}.
+        return JsonMapper.checkIn(api.post("api/v1/me/quests/" + Paths.segment(userQuestId) + "/check-in",
+                new JSONObject(), ApiClient.Auth.REQUIRED));
     }
 }

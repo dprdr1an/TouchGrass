@@ -113,8 +113,12 @@ public final class FakeRepositories {
             return active();
         }
 
-        @Override public CheckInResult checkIn(String userQuestId) {
+        /** When set, check-in fails like the server would, and the quest stays active. */
+        public ApiException checkInFailure;
+
+        @Override public CheckInResult checkIn(String userQuestId) throws ApiException {
             checkInCalls++;
+            if (checkInFailure != null) throw checkInFailure;
             activeAssignmentId = null;
             UserQuest done = new UserQuest("uq1", UserQuest.COMPLETED, NOW, NOW.plusSeconds(3600), NOW, null, 250, quest("q1", "Golden Hour Walk"));
             return new CheckInResult(done, false, 250, false, Collections.singletonList("First Step"), stats());

@@ -126,6 +126,11 @@ Try clearing a filter or two.</string>
     <string name="session_expired">Your session ended. Please sign in again.</string>
     <string name="error_network">Can\'t reach Touch Grass. Check your connection and try again.</string>
     <string name="error_server">Something went wrong on our side. Please try again.</string>
+    <string name="error_request">Something went wrong sending that. Please try again.</string>
+    <string name="check_in_failed">Couldn\'t check in just now. Your quest is still active, so you can try again.</string>
+    <string name="check_in_failed_network">Can\'t reach Touch Grass. Your quest is still active: check in again once you\'re connected.</string>
+    <string name="check_in_replayed">%1$s was already checked in. You earned +%2$d XP for it.</string>
+    <string name="quest_completed_button">Completed</string>
     <string name="try_again">Try again</string>
     <string name="recommended_empty">You\'re on every featured quest. Explore for more!</string>
     <string name="check_in_no_xp">%1$s is logged. XP for a quest is awarded once per day, so this one counts for history only.</string>

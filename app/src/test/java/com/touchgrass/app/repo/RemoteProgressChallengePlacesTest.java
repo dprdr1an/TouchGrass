@@ -67,8 +67,9 @@ public class RemoteProgressChallengePlacesTest {
         assertEquals(BASE + "api/v1/challenges/c%201/join", t.requests.get(2).url);
         repo.leave("c1");
         assertEquals("DELETE", t.requests.get(3).method);
+        assertEquals("{}", t.requests.get(3).body);
+        assertEquals("application/json; charset=utf-8", t.requests.get(3).headers.get("Content-Type"));
         assertEquals(BASE + "api/v1/challenges/c1/join", t.requests.get(3).url);
-        assertNull(t.requests.get(3).body);
     }
 
     @Test

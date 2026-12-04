@@ -40,6 +40,6 @@ public final class RemoteChallengeRepository implements ChallengeRepository {
 
     @Override
     public void leave(String challengeId) throws ApiException {
-        api.delete("api/v1/challenges/" + Paths.segment(challengeId) + "/join", null, ApiClient.Auth.REQUIRED);
+        api.delete("api/v1/challenges/" + Paths.segment(challengeId) + "/join", new JSONObject(), ApiClient.Auth.REQUIRED);
     }
 }

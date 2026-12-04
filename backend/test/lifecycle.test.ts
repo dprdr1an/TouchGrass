@@ -26,7 +26,7 @@ describe('quest lifecycle and progression', () => {
   const accept = (questId: string, session = s) =>
     t.app.inject({ method: 'POST', url: '/api/v1/me/quests', headers: session.auth, payload: { questId } });
   const checkIn = (userQuestId: string, session = s) =>
-    t.app.inject({ method: 'POST', url: `/api/v1/me/quests/${userQuestId}/check-in`, headers: session.auth });
+    t.app.inject({ method: 'POST', url: `/api/v1/me/quests/${userQuestId}/check-in`, headers: session.auth, payload: {} });
   const me = async (session = s) => (await t.app.inject({ method: 'GET', url: '/api/v1/me', headers: session.auth })).json();
   const myQuests = async (status: string, session = s) =>
     (await t.app.inject({ method: 'GET', url: `/api/v1/me/quests?status=${status}`, headers: session.auth })).json();
@@ -93,6 +93,63 @@ describe('quest lifecycle and progression', () => {
       const completed = await myQuests('completed');
       expect(completed.items.map((i: { id: string }) => i.id)).toEqual([uq.id]);
       expect(completed.counts).toEqual({ active: 0, completed: 1, expired: 0 });
+    });
+
+    describe('request format (the agreed contract is a {} JSON body)', () => {
+      const raw = (userQuestId: string, headers: Record<string, string>, payload?: string) =>
+        t.app.inject({ method: 'POST', url: `/api/v1/me/quests/${userQuestId}/check-in`, headers: { ...s.auth, ...headers }, payload });
+      const status = async (id: string) =>
+        (await myQuests('active')).items.some((i: { id: string }) => i.id === id) ? 'active' : 'not active';
+
+      it('accepts {} sent as application/json', async () => {
+        const uq = (await accept(ids['golden-hour-walk']!)).json();
+        const res = await raw(uq.id, { 'content-type': 'application/json; charset=utf-8' }, '{}');
+        expect(res.statusCode).toBe(200);
+        expect(res.json()).toMatchObject({ replayed: false, xpAwarded: 250 });
+      });
+
+      it('rejects the empty form-encoded POST that Android HttpURLConnection sends for a bodyless request, changing nothing', async () => {
+        const uq = (await accept(ids['golden-hour-walk']!)).json();
+        const res = await raw(uq.id, { 'content-type': 'application/x-www-form-urlencoded' }, '');
+        expect(res.statusCode).toBe(415);
+        expect(res.json().error.code).toBe('UNSUPPORTED_MEDIA_TYPE');
+        expect(await status(uq.id)).toBe('active');
+        expect((await me()).stats.totalXp).toBe(0);
+      });
+
+      it('rejects a missing body and an empty JSON body with structured 400s, changing nothing', async () => {
+        const uq = (await accept(ids['golden-hour-walk']!)).json();
+        const none = await raw(uq.id, {});
+        expect(none.statusCode).toBe(400);
+        expect(none.json().error.code).toBe('VALIDATION_ERROR');
+        const empty = await raw(uq.id, { 'content-type': 'application/json' }, '');
+        expect(empty.statusCode).toBe(400);
+        expect(empty.json().error).toMatchObject({ code: 'BAD_REQUEST' });
+        const broken = await raw(uq.id, { 'content-type': 'application/json' }, '{"');
+        expect(broken.statusCode).toBe(400);
+        expect(broken.json().error.code).toBe('BAD_REQUEST');
+        expect(await status(uq.id)).toBe('active');
+        expect((await me()).stats.totalXp).toBe(0);
+      });
+
+      it('ignores any fields a client sends: XP stays server-decided and check-in stays honor-based', async () => {
+        const uq = (await accept(ids['golden-hour-walk']!)).json();
+        const res = await raw(uq.id, { 'content-type': 'application/json' }, JSON.stringify({ xpAwarded: 9999, lat: 14.5, lng: 121 }));
+        expect(res.statusCode).toBe(200);
+        expect(res.json().xpAwarded).toBe(250);
+        expect((await me()).stats.totalXp).toBe(250);
+      });
+
+      it('a retry after a rejected request completes once, and a further retry replays without new XP', async () => {
+        const uq = (await accept(ids['golden-hour-walk']!)).json();
+        expect((await raw(uq.id, { 'content-type': 'application/x-www-form-urlencoded' }, '')).statusCode).toBe(415);
+        const ok = await checkIn(uq.id);
+        expect(ok.json()).toMatchObject({ replayed: false, xpAwarded: 250 });
+        const again = await checkIn(uq.id);
+        expect(again.json()).toMatchObject({ replayed: true, xpAwarded: 250, unlockedAchievements: [] });
+        expect((await me()).stats.totalXp).toBe(250);
+        expect((await myQuests('completed')).counts).toEqual({ active: 0, completed: 1, expired: 0 });
+      });
     });
 
     it('replays a repeated check-in without awarding again', async () => {

@@ -24,9 +24,9 @@ describe('self-reported outdoor sessions and weekly progress', () => {
     t.clock.now = time;
     s = await relogin(t.app, s);
   };
-  const start = (session = s) => t.app.inject({ method: 'POST', url: '/api/v1/me/outdoor-sessions', headers: session.auth });
+  const start = (session = s) => t.app.inject({ method: 'POST', url: '/api/v1/me/outdoor-sessions', headers: session.auth, payload: {} });
   const finish = (id: string, session = s) =>
-    t.app.inject({ method: 'POST', url: `/api/v1/me/outdoor-sessions/${id}/finish`, headers: session.auth });
+    t.app.inject({ method: 'POST', url: `/api/v1/me/outdoor-sessions/${id}/finish`, headers: session.auth, payload: {} });
   const progress = async (query = '', session = s) => {
     const res = await t.app.inject({ method: 'GET', url: `/api/v1/me/progress${query}`, headers: session.auth });
     expect(res.statusCode, res.body).toBe(200);
@@ -127,7 +127,7 @@ describe('self-reported outdoor sessions and weekly progress', () => {
     it('never counts quests or XP as outdoor time', async () => {
       const questId = await questIdBySlug(t.app, 'hilltop-hike'); // 150-minute quest
       const uq = (await t.app.inject({ method: 'POST', url: '/api/v1/me/quests', headers: s.auth, payload: { questId } })).json();
-      await t.app.inject({ method: 'POST', url: `/api/v1/me/quests/${uq.id}/check-in`, headers: s.auth });
+      await t.app.inject({ method: 'POST', url: `/api/v1/me/quests/${uq.id}/check-in`, headers: s.auth, payload: {} });
       const p = await progress();
       expect(p.outdoor.totalMinutes).toBe(0);
       expect(p.days.find((d: { date: string }) => d.date === '2026-03-04').questsCompleted).toBe(1);

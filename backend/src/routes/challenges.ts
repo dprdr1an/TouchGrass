@@ -74,10 +74,11 @@ export function registerChallengeRoutes(app: FastifyInstance, ctx: AppContext, c
         summary: 'Join a challenge (idempotent)',
         description:
           '201 joins (or rejoins after leaving; your original join time is kept). 200 if you are already a member. ' +
-          '409 CHALLENGE_ENDED after the end time.',
+          '409 CHALLENGE_ENDED after the end time. Send `{}` as a JSON body.',
         security,
         params: ChallengeId,
-        response: { 200: Type.Ref('Challenge'), 201: Type.Ref('Challenge'), ...errorResponses(400, 401, 404, 409) },
+        body: Type.Ref('EmptyRequest'),
+        response: { 200: Type.Ref('Challenge'), 201: Type.Ref('Challenge'), ...errorResponses(400, 401, 404, 409, 415) },
       },
     },
     async (request, reply) => {
@@ -94,10 +95,13 @@ export function registerChallengeRoutes(app: FastifyInstance, ctx: AppContext, c
       schema: {
         tags: ['challenges'],
         summary: 'Leave a challenge (idempotent)',
-        description: '204 whether or not you were a member. 409 CHALLENGE_ENDED once the challenge has ended (results are frozen).',
+        description:
+          '204 whether or not you were a member. 409 CHALLENGE_ENDED once the challenge has ended (results are frozen). ' +
+          'Send `{}` as a JSON body.',
         security,
         params: ChallengeId,
-        response: { 204: Type.Null(), ...errorResponses(400, 401, 404, 409) },
+        body: Type.Ref('EmptyRequest'),
+        response: { 204: Type.Null(), ...errorResponses(400, 401, 404, 409, 415) },
       },
     },
     async (request, reply) => {

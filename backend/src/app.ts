@@ -146,7 +146,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       case 'FST_ERR_CTP_BODY_TOO_LARGE':
         return reply.status(413).send(envelope(id, 'PAYLOAD_TOO_LARGE', 'Request body is too large.'));
       case 'FST_ERR_CTP_INVALID_MEDIA_TYPE':
-        return reply.status(415).send(envelope(id, 'UNSUPPORTED_MEDIA_TYPE', 'Send JSON with Content-Type: application/json.'));
+        return reply
+          .status(415)
+          .send(envelope(id, 'UNSUPPORTED_MEDIA_TYPE', 'Send a JSON body with Content-Type: application/json ({} when there is no input).'));
+      case 'FST_ERR_CTP_EMPTY_JSON_BODY':
+      case 'FST_ERR_CTP_INVALID_JSON_BODY':
+        return reply.status(400).send(envelope(id, 'BAD_REQUEST', 'The JSON body is missing or invalid. Send {} when there is no input.'));
       default:
         break;
     }

@@ -84,14 +84,26 @@ public final class ApiClient implements SessionManager.Refresher {
         return parse(res);
     }
 
+    /**
+     * The JSON body to send, or null for GET/HEAD. Every other method always carries JSON, `{}` when
+     * the call has no input: the API's contract for no-input actions (check in, join or leave a
+     * challenge, start or stop the timer). A bodyless POST/DELETE is not an option, because
+     * Android's HttpURLConnection then labels it `application/x-www-form-urlencoded`, which the
+     * API rejects with 415.
+     */
+    public static String requestBody(String method, JSONObject body) {
+        if ("GET".equals(method) || "HEAD".equals(method)) return null;
+        return body == null ? "{}" : body.toString();
+    }
+
     private HttpTransport.Response execute(String method, String path, JSONObject body, String token) throws ApiException {
         Map<String, String> headers = new HashMap<>();
         headers.put("Accept", "application/json");
-        if (body != null) headers.put("Content-Type", "application/json; charset=utf-8");
+        String json = requestBody(method, body);
+        if (json != null) headers.put("Content-Type", "application/json; charset=utf-8");
         if (token != null) headers.put("Authorization", "Bearer " + token);
         try {
-            return transport.execute(new HttpTransport.Request(method, baseUrl + path, headers,
-                    body == null ? null : body.toString()));
+            return transport.execute(new HttpTransport.Request(method, baseUrl + path, headers, json));
         } catch (IOException e) {
             throw ApiException.network(e);
         }

@@ -519,6 +519,12 @@
           }
         }
       },
+      "EmptyRequest": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "description": "Send `{}` with Content-Type: application/json. This action takes no input."
+      },
       "CheckInResult": {
         "type": "object",
         "required": [
@@ -2495,7 +2501,17 @@
         "tags": [
           "my quests"
         ],
-        "description": "Safe to retry: a repeated call returns the original outcome with `replayed: true` and awards nothing. XP for the same quest is awarded at most once per local day; later same-day completions earn 0 XP. 409 QUEST_EXPIRED if the deadline passed. Another user's assignment id returns 404.",
+        "description": "Safe to retry: a repeated call returns the original outcome with `replayed: true` and awards nothing. XP for the same quest is awarded at most once per local day; later same-day completions earn 0 XP. 409 QUEST_EXPIRED if the deadline passed. Another user's assignment id returns 404. Send `{}` as a JSON body (Content-Type: application/json); check-in takes no input and stays honor-based.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyRequest"
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {
@@ -2554,6 +2570,16 @@
             }
           },
           "409": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
             "description": "Every non-2xx response uses this shape.",
             "content": {
               "application/json": {
@@ -2959,7 +2985,17 @@
         "tags": [
           "progress"
         ],
-        "description": "201 starts a session. 200 returns the session that is already running. The server records the start time.",
+        "description": "201 starts a session. 200 returns the session that is already running. The server records the start time. Send `{}` as a JSON body.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyRequest"
+              }
+            }
+          }
+        },
         "security": [
           {
             "bearerAuth": []
@@ -2986,7 +3022,27 @@
               }
             }
           },
+          "400": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
           "401": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
             "description": "Every non-2xx response uses this shape.",
             "content": {
               "application/json": {
@@ -3105,7 +3161,17 @@
         "tags": [
           "progress"
         ],
-        "description": "Credits min(elapsed, 8 hours). Calling it again returns the finished session unchanged. 409 SESSION_ABANDONED if the session ran more than 12 hours without being stopped (it is closed with 0 minutes). Another user's session id returns 404.",
+        "description": "Credits min(elapsed, 8 hours). Calling it again returns the finished session unchanged. 409 SESSION_ABANDONED if the session ran more than 12 hours without being stopped (it is closed with 0 minutes). Another user's session id returns 404. Send `{}` as a JSON body.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyRequest"
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {
@@ -3164,6 +3230,16 @@
             }
           },
           "409": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
             "description": "Every non-2xx response uses this shape.",
             "content": {
               "application/json": {
@@ -3370,7 +3446,17 @@
         "tags": [
           "challenges"
         ],
-        "description": "201 joins (or rejoins after leaving; your original join time is kept). 200 if you are already a member. 409 CHALLENGE_ENDED after the end time.",
+        "description": "201 joins (or rejoins after leaving; your original join time is kept). 200 if you are already a member. 409 CHALLENGE_ENDED after the end time. Send `{}` as a JSON body.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyRequest"
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {
@@ -3447,6 +3533,16 @@
                 }
               }
             }
+          },
+          "415": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
           }
         }
       },
@@ -3455,7 +3551,17 @@
         "tags": [
           "challenges"
         ],
-        "description": "204 whether or not you were a member. 409 CHALLENGE_ENDED once the challenge has ended (results are frozen).",
+        "description": "204 whether or not you were a member. 409 CHALLENGE_ENDED once the challenge has ended (results are frozen). Send `{}` as a JSON body.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyRequest"
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {
@@ -3507,6 +3613,16 @@
             }
           },
           "409": {
+            "description": "Every non-2xx response uses this shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
             "description": "Every non-2xx response uses this shape.",
             "content": {
               "application/json": {

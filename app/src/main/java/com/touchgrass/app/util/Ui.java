@@ -88,7 +88,10 @@ public final class Ui {
     public static void showCheckInResult(Context context, CheckInResult result, Runnable onDone) {
         String title = result.getQuestTitle();
         StringBuilder message = new StringBuilder();
-        if (result.getXpAwarded() > 0) {
+        if (result.isReplayed() && result.getXpAwarded() > 0) {
+            // A retried check-in (e.g. the first response was lost): the server awarded nothing new.
+            message.append(context.getString(R.string.check_in_replayed, title, result.getXpAwarded()));
+        } else if (result.getXpAwarded() > 0) {
             message.append(context.getString(R.string.check_in_message, result.getXpAwarded(), title));
         } else {
             message.append(context.getString(R.string.check_in_no_xp, title));

@@ -59,7 +59,7 @@ describe('Android API fixtures', () => {
     captured['me_quests_accept'] = accepted.json();
     captured['quest_detail'] = (await inject('GET', `/api/v1/quests/${questId}`, undefined, headers)).json();
     captured['me_quests_active'] = (await inject('GET', '/api/v1/me/quests?status=active', undefined, headers)).json();
-    captured['check_in'] = (await inject('POST', `/api/v1/me/quests/${accepted.json().id}/check-in`, undefined, headers)).json();
+    captured['check_in'] = (await inject('POST', `/api/v1/me/quests/${accepted.json().id}/check-in`, {}, headers)).json();
     captured['me_quests_completed'] = (await inject('GET', '/api/v1/me/quests?status=completed', undefined, headers)).json();
     captured['me'] = (await inject('GET', '/api/v1/me', undefined, headers)).json();
     captured['me_achievements'] = (await inject('GET', '/api/v1/me/achievements', undefined, headers)).json();
@@ -67,16 +67,16 @@ describe('Android API fixtures', () => {
     captured['me_notifications_read'] = (await inject('PATCH', '/api/v1/me/notifications/read', {}, headers)).json();
     captured['me_activity'] = (await inject('GET', '/api/v1/me/activity', undefined, headers)).json();
     captured['me_progress_empty'] = (await inject('GET', '/api/v1/me/progress?date=2026-02-23', undefined, headers)).json();
-    const started = await inject('POST', '/api/v1/me/outdoor-sessions', undefined, headers);
+    const started = await inject('POST', '/api/v1/me/outdoor-sessions', {}, headers);
     captured['outdoor_session_started'] = started.json();
     t.clock.now = new Date('2026-03-02T02:10:00Z'); // 10-minute session (token still valid)
-    captured['outdoor_session_finished'] = (await inject('POST', `/api/v1/me/outdoor-sessions/${started.json().id}/finish`, undefined, headers)).json();
-    await inject('POST', '/api/v1/me/outdoor-sessions', undefined, headers); // leave one running
+    captured['outdoor_session_finished'] = (await inject('POST', `/api/v1/me/outdoor-sessions/${started.json().id}/finish`, {}, headers)).json();
+    await inject('POST', '/api/v1/me/outdoor-sessions', {}, headers); // leave one running
     captured['me_progress'] = (await inject('GET', '/api/v1/me/progress', undefined, headers)).json();
-    captured['outdoor_sessions'] = (await inject('GET', '/api/v1/me/outdoor-sessions', undefined, headers)).json();
+    captured['outdoor_sessions'] = (await inject('GET', '/api/v1/me/outdoor-sessions', {}, headers)).json();
     const challenges = await inject('GET', '/api/v1/challenges?status=active', undefined, headers);
     const trail = challenges.json().items.find((c: { slug: string }) => c.slug === 'trail-explorer');
-    captured['challenge_join'] = (await inject('POST', `/api/v1/challenges/${trail.id}/join`, undefined, headers)).json();
+    captured['challenge_join'] = (await inject('POST', `/api/v1/challenges/${trail.id}/join`, {}, headers)).json();
     captured['challenges_active'] = (await inject('GET', '/api/v1/challenges?status=active', undefined, headers)).json();
     captured['me_challenges'] = (await inject('GET', '/api/v1/me/challenges', undefined, headers)).json();
     captured['places_nearby'] = (await inject('GET', '/api/v1/places/nearby?lat=14.6&lng=121', undefined, headers)).json();

@@ -32,14 +32,14 @@ describe('community challenges', () => {
     return res.json();
   };
   const join = (slug: string, session = s) =>
-    t.app.inject({ method: 'POST', url: `/api/v1/challenges/${ids[slug]}/join`, headers: session.auth });
+    t.app.inject({ method: 'POST', url: `/api/v1/challenges/${ids[slug]}/join`, headers: session.auth, payload: {} });
   const leave = (slug: string, session = s) =>
-    t.app.inject({ method: 'DELETE', url: `/api/v1/challenges/${ids[slug]}/join`, headers: session.auth });
+    t.app.inject({ method: 'DELETE', url: `/api/v1/challenges/${ids[slug]}/join`, headers: session.auth, payload: {} });
   const detail = (slug: string, session: Session | null = s) => get(`/api/v1/challenges/${ids[slug]}`, session);
   const completeQuest = async (slug: string) => {
     const questId = await questIdBySlug(t.app, slug);
     const uq = (await t.app.inject({ method: 'POST', url: '/api/v1/me/quests', headers: s.auth, payload: { questId } })).json();
-    const res = await t.app.inject({ method: 'POST', url: `/api/v1/me/quests/${uq.id}/check-in`, headers: s.auth });
+    const res = await t.app.inject({ method: 'POST', url: `/api/v1/me/quests/${uq.id}/check-in`, headers: s.auth, payload: {} });
     expect(res.statusCode).toBe(200);
   };
 
@@ -86,6 +86,17 @@ describe('community challenges', () => {
     expect(rejoined.json().membership.joinedAt).toBe(NOW.toISOString());
   });
 
+  it('join and leave take a {} JSON body; the bodyless form-encoded request Android would send is a 415', async () => {
+    const url = `/api/v1/challenges/${ids['xp-sprint']}/join`;
+    const form = { ...s.auth, 'content-type': 'application/x-www-form-urlencoded' };
+    expect((await t.app.inject({ method: 'POST', url, headers: form, payload: '' })).statusCode).toBe(415);
+    expect((await t.app.inject({ method: 'POST', url, headers: s.auth })).statusCode).toBe(400);
+    expect((await join('xp-sprint')).statusCode).toBe(201);
+    expect((await t.app.inject({ method: 'DELETE', url, headers: form, payload: '' })).statusCode).toBe(415);
+    expect((await detail('xp-sprint')).membership).not.toBeNull();
+    expect((await leave('xp-sprint')).statusCode).toBe(204);
+  });
+
   it('allows joining upcoming challenges; progress waits for the start', async () => {
     const res = await join('social-season');
     expect(res.json()).toMatchObject({ status: 'upcoming', progress: { current: 0 } });
@@ -111,12 +122,12 @@ describe('community challenges', () => {
     await at(new Date(NOW.getTime() + MIN));
     await completeQuest('hilltop-hike'); // 400 XP
 
-    const sid = (await t.app.inject({ method: 'POST', url: '/api/v1/me/outdoor-sessions', headers: s.auth })).json().id;
+    const sid = (await t.app.inject({ method: 'POST', url: '/api/v1/me/outdoor-sessions', headers: s.auth, payload: {} })).json().id;
     const [o] = await at(new Date(NOW.getTime() + 91 * MIN), other);
-    await t.app.inject({ method: 'POST', url: `/api/v1/me/outdoor-sessions/${sid}/finish`, headers: s.auth });
+    await t.app.inject({ method: 'POST', url: `/api/v1/me/outdoor-sessions/${sid}/finish`, headers: s.auth, payload: {} });
     // Someone else's session never counts for you.
-    const osid = (await t.app.inject({ method: 'POST', url: '/api/v1/me/outdoor-sessions', headers: o!.auth })).json().id;
-    await t.app.inject({ method: 'POST', url: `/api/v1/me/outdoor-sessions/${osid}/finish`, headers: o!.auth });
+    const osid = (await t.app.inject({ method: 'POST', url: '/api/v1/me/outdoor-sessions', headers: o!.auth, payload: {} })).json().id;
+    await t.app.inject({ method: 'POST', url: `/api/v1/me/outdoor-sessions/${osid}/finish`, headers: o!.auth, payload: {} });
 
     expect((await detail('xp-sprint')).progress).toMatchObject({ current: 400, target: 2000, percent: 20 });
     expect((await detail('weekend-outside')).progress).toMatchObject({ current: 90, target: 240 });
@@ -153,7 +164,7 @@ describe('community challenges', () => {
 
   it('404s for unknown or deactivated challenges and requires sign-in to join', async () => {
     expect((await t.app.inject({ method: 'GET', url: '/api/v1/challenges/00000000-0000-4000-8000-000000000000' })).statusCode).toBe(404);
-    expect((await t.app.inject({ method: 'POST', url: `/api/v1/challenges/${ids['xp-sprint']}/join` })).statusCode).toBe(401);
+    expect((await t.app.inject({ method: 'POST', url: `/api/v1/challenges/${ids['xp-sprint']}/join`, payload: {} })).statusCode).toBe(401);
     await t.db.updateTable('challenges').set({ is_active: false }).where('slug', '=', 'xp-sprint').execute();
     try {
       expect((await t.app.inject({ method: 'GET', url: `/api/v1/challenges/${ids['xp-sprint']}` })).statusCode).toBe(404);

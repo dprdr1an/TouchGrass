@@ -75,10 +75,12 @@ export function registerMyQuestRoutes(app: FastifyInstance, ctx: AppContext, pro
         description:
           'Safe to retry: a repeated call returns the original outcome with `replayed: true` and awards nothing. ' +
           'XP for the same quest is awarded at most once per local day; later same-day completions earn 0 XP. ' +
-          "409 QUEST_EXPIRED if the deadline passed. Another user's assignment id returns 404.",
+          "409 QUEST_EXPIRED if the deadline passed. Another user's assignment id returns 404. " +
+          'Send `{}` as a JSON body (Content-Type: application/json); check-in takes no input and stays honor-based.',
         security,
         params: Type.Object({ userQuestId: Type.String({ format: 'uuid' }) }),
-        response: { 200: Type.Ref('CheckInResult'), ...errorResponses(400, 401, 404, 409) },
+        body: Type.Ref('EmptyRequest'),
+        response: { 200: Type.Ref('CheckInResult'), ...errorResponses(400, 401, 404, 409, 415) },
       },
     },
     async (request) => {

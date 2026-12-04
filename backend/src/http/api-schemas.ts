@@ -120,6 +120,23 @@ export const UserQuestSchema = Type.Object(
   { $id: 'UserQuest' },
 );
 
+/**
+ * Body of every action that takes no input (check in, join or leave a challenge, start or stop the
+ * outdoor timer): the empty JSON object `{}`, sent with `Content-Type: application/json`.
+ *
+ * A bodyless POST is not accepted. Some HTTP clients (Android's HttpURLConnection among them) add
+ * `Content-Type: application/x-www-form-urlencoded` to a POST or DELETE that has no body, which the
+ * API rejects with 415, so the contract is an explicit `{}` instead.
+ */
+export const EmptyRequestSchema = Type.Object(
+  {},
+  {
+    $id: 'EmptyRequest',
+    additionalProperties: false,
+    description: 'Send `{}` with Content-Type: application/json. This action takes no input.',
+  },
+);
+
 export const CheckInResultSchema = Type.Object(
   {
     userQuest: Type.Ref('UserQuest'),
@@ -175,7 +192,7 @@ export const ActivitySchema = Type.Object(
   { $id: 'Activity' },
 );
 
-SHARED_SCHEMAS.push(QuestSchema, AssignmentRefSchema, QuestDetailSchema, UserQuestSchema, CheckInResultSchema, AchievementSchema, NotificationSchema, ActivitySchema);
+SHARED_SCHEMAS.push(QuestSchema, AssignmentRefSchema, QuestDetailSchema, UserQuestSchema, EmptyRequestSchema, CheckInResultSchema, AchievementSchema, NotificationSchema, ActivitySchema);
 
 export const OutdoorSessionSchema = Type.Object(
   {

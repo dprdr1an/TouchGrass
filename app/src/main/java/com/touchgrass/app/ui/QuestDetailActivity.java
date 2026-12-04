@@ -40,6 +40,8 @@ public class QuestDetailActivity extends AppCompatActivity {
     private String activeAssignmentId;
     private Instant activeDueAt;
     private boolean busy;
+    /** Set once the server confirms the check-in; never set optimistically. */
+    private boolean completed;
 
     private StateView state;
     private TextView actionText;
@@ -149,6 +151,14 @@ public class QuestDetailActivity extends AppCompatActivity {
 
     private void bindAction() {
         boolean active = activeAssignmentId != null;
+        if (completed) {
+            // The server confirmed completion: this screen is done; it closes when the dialog does.
+            actionText.setText(R.string.quest_completed_button);
+            actionText.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_check_small, 0, 0, 0);
+            actionProgress.setVisibility(View.GONE);
+            actionButton.setEnabled(false);
+            return;
+        }
         actionText.setText(busy ? getString(R.string.working)
                 : getString(active ? R.string.check_in : R.string.accept_quest));
         actionText.setCompoundDrawablesRelativeWithIntrinsicBounds(active && !busy ? R.drawable.ic_pin_small : 0, 0, 0, 0);
@@ -162,7 +172,7 @@ public class QuestDetailActivity extends AppCompatActivity {
     }
 
     private void onAction() {
-        if (busy || quest == null) return;
+        if (busy || completed || quest == null) return;
         setBusy(true);
         AppContainer c = TouchGrassApp.container(this);
         if (activeAssignmentId == null) {
@@ -184,15 +194,23 @@ public class QuestDetailActivity extends AppCompatActivity {
             String assignmentId = activeAssignmentId;
             tasks.add(Tasks.run(() -> c.quests.checkIn(assignmentId), new Tasks.Callback<CheckInResult>() {
                 @Override public void onSuccess(CheckInResult result) {
+                    // Only a server-confirmed result marks the quest complete. Home, My Quests,
+                    // Profile, Progress and the bell reload from the server when shown again.
                     activeAssignmentId = null;
                     activeDueAt = null;
+                    completed = true;
                     setBusy(false);
                     Ui.showCheckInResult(QuestDetailActivity.this, result, QuestDetailActivity.this::finish);
                 }
 
                 @Override public void onError(ApiException error) {
+                    // The quest stays active and the button stays "Check In", so the user can retry;
+                    // a retry after a lost response is safe (the server replays, never re-awards).
                     setBusy(false);
-                    showError(error);
+                    if (!error.isUnauthorized()) {
+                        Toast.makeText(QuestDetailActivity.this, ErrorMessages.checkInFailure(QuestDetailActivity.this, error),
+                                Toast.LENGTH_LONG).show();
+                    }
                     if (error.is("QUEST_EXPIRED")) load();
                 }
             }));

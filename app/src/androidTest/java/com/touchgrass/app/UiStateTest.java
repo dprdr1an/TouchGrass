@@ -9,7 +9,12 @@ import static androidx.test.espresso.matcher.ViewMatchers.hasErrorText;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
+import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.not;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 import android.content.Context;
 import android.content.Intent;
@@ -130,6 +135,44 @@ public class UiStateTest {
 
         onView(withId(R.id.btn_action)).perform(click());
         assertEquals(1, quests.checkInCalls);
+        onView(withText(R.string.check_in_title)).check(matches(isDisplayed()));
+    }
+
+    @Test
+    public void questDetail_checkInShowsCompletionWithTheXpTheServerAwarded() {
+        auth.session = true;
+        quests.activeAssignmentId = "uq1";
+        ActivityScenario.launch(new Intent(context, QuestDetailActivity.class).putExtra(QuestDetailActivity.EXTRA_QUEST_ID, "q1"));
+        onView(withId(R.id.tv_action)).check(matches(withText(R.string.check_in)));
+        onView(withId(R.id.btn_action)).perform(click());
+        assertEquals(1, quests.checkInCalls);
+        onView(withText(R.string.check_in_title)).check(matches(isDisplayed()));
+        onView(withText(containsString("+250 XP"))).check(matches(isDisplayed()));
+        onView(withText(containsString("First Step"))).check(matches(isDisplayed()));
+        // Behind the dialog the quest reads as completed and can't be checked in again.
+        onView(withId(R.id.tv_action)).check(matches(withText(R.string.quest_completed_button)));
+        onView(withId(R.id.btn_action)).check(matches(not(isEnabled())));
+        assertNull(quests.activeAssignmentId);
+    }
+
+    @Test
+    public void questDetail_failedCheckInKeepsTheQuestActiveAndRetryable() {
+        auth.session = true;
+        quests.activeAssignmentId = "uq1";
+        quests.checkInFailure = FakeRepositories.error(415, "UNSUPPORTED_MEDIA_TYPE",
+                "Send a JSON body with Content-Type: application/json ({} when there is no input).");
+        ActivityScenario.launch(new Intent(context, QuestDetailActivity.class).putExtra(QuestDetailActivity.EXTRA_QUEST_ID, "q1"));
+        onView(withId(R.id.btn_action)).perform(click());
+        assertEquals(1, quests.checkInCalls);
+        // Not marked complete: no celebration, the button still offers Check In, the quest is still active.
+        onView(withText(R.string.check_in_title)).check(doesNotExist());
+        onView(withId(R.id.tv_action)).check(matches(withText(R.string.check_in)));
+        onView(withId(R.id.btn_action)).check(matches(isEnabled()));
+        assertEquals("uq1", quests.activeAssignmentId);
+
+        quests.checkInFailure = null;
+        onView(withId(R.id.btn_action)).perform(click());
+        assertEquals(2, quests.checkInCalls);
         onView(withText(R.string.check_in_title)).check(matches(isDisplayed()));
     }
 }
