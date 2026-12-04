@@ -26,6 +26,10 @@ public final class Fixtures {
     }
 
     public static JSONObject json(String name) {
-        return new JSONObject(text(name));
+        try {
+            return new JSONObject(text(name));
+        } catch (org.json.JSONException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

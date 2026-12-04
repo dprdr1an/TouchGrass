@@ -18,7 +18,7 @@ import java.util.Set;
 public class QuestImagesTest {
 
     @Test
-    public void everySeededQuestHasItsOwnIllustration() {
+    public void everySeededQuestHasItsOwnIllustration() throws Exception {
         JSONObject all = Fixtures.json("quests_all");
         JSONArray items = all.getJSONArray("items");
         assertEquals("fixture should hold the whole catalog", all.getInt("total"), items.length());

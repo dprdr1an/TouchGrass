@@ -139,7 +139,7 @@ public class JsonMapperTest {
     }
 
     @Test
-    public void contractMismatch_becomesInvalidResponse_notACrash() {
+    public void contractMismatch_becomesInvalidResponse_notACrash() throws Exception {
         try {
             JsonMapper.profile(new JSONObject("{\"id\":\"x\"}"));
             fail("expected ApiException");

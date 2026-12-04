@@ -64,7 +64,7 @@ Try clearing a filter or two.</string>
     <string name="view_all">View all</string>
     <string name="recent_win">Recent win</string>
     <string name="stat_streak">Day streak</string>
-    <string name="stat_offline">Offline</string>
+    <string name="stat_offline">Quest hours</string>
     <string name="stat_quests">Quests</string>
     <string name="log_out">Log out</string>
     <string name="notifications_title">Notifications</string>
